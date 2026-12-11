@@ -197,3 +197,19 @@ async def test_duplicate_rule_ids_are_deduplicated():
         return result('{"verdict":"complied","citations":[]}')
     out = await judge_rules([{'role':'agent','text':'hi'}], [rule(), rule()], call=call)
     assert len(out.snapshots) == 1 and called == 1 and out.checked_rule_ids == ['identity']
+
+
+@pytest.mark.asyncio
+async def test_provider_config_value_error_is_provider_unavailable():
+    async def call(**kwargs): raise ValueError('Unknown LLM provider: nope')
+    out = await judge_rules([{'role': 'agent', 'text': 'hello'}], [rule()], call=call)
+    assert 'the AI provider was unavailable' in out.limitations[0]
+    assert out.checked_rule_ids == []
+
+
+@pytest.mark.asyncio
+async def test_non_string_turn_text_and_bad_concurrency_do_not_crash():
+    turns = ['not a dict', {'role': 'agent', 'text': 42}, {'role': 'agent', 'text': 'I verified your identity.'}]
+    payload = {'verdict': 'complied', 'citations': [{'turn_index': 2, 'quote': 'verified your identity', 'extra': 1}]}
+    out = await judge_rules(turns, [rule()], call=await canned(json.dumps(payload)), concurrency=0)
+    assert out.checked_rule_ids == [rule().id]

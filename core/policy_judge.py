@@ -39,7 +39,7 @@ def _transcript_block(turns: list[dict]) -> str:
     for i, turn in enumerate(turns):
         turn = turn if isinstance(turn, dict) else {}
         role = turn.get('role') or 'unknown'
-        text = turn.get('text') or ''
+        text = turn.get('text') if isinstance(turn.get('text'), str) else ''
         rows.append(f"[{i}] {role}: {text.replace(chr(10), ' ').replace(chr(13), ' ')}")
     return '\n'.join(rows)
 
@@ -79,6 +79,11 @@ async def judge_rules(turns: list[dict], rules: list[PolicyRule], *, call: Judge
         async with semaphore:
             try:
                 result = await asyncio.wait_for(call(prompt=_prompt(rule, turns, transcript), temperature=0, response_format={'type': 'json_object'}), timeout=timeout_s)
+            except asyncio.TimeoutError:
+                return None, False, f"AI rule '{rule.title}' was not checked: timed out."
+            except Exception:
+                return None, False, f"AI rule '{rule.title}' was not checked: the AI provider was unavailable."
+            try:
                 parsed = _JudgeResponse.model_validate(json.loads(result.content))
                 checks = verify_citations(turns, parsed.citations)
                 verified = [c for c, check in zip(parsed.citations, checks) if check.verified]
@@ -100,11 +105,8 @@ async def judge_rules(turns: list[dict], rules: list[PolicyRule], *, call: Judge
                     finding = Finding(id=_finding_id('insufficient_evidence', rule.id, ev), category='insufficient_evidence', status='needs_review', severity='info', title=rule.title, explanation=parsed.reasoning, evidence=ev, policy_id=rule.id, method='ai_judge', judge=prov)
                     return finding, True, None
                 return None, True, None
-            except Exception as exc:
-                if isinstance(exc, asyncio.TimeoutError): reason = 'timed out'
-                elif isinstance(exc, (json.JSONDecodeError, ValueError)) or type(exc).__name__ == 'ValidationError': reason = 'the judge response was invalid'
-                else: reason = 'the AI provider was unavailable'
-                return None, False, f"AI rule '{rule.title}' was not checked: {reason}."
+            except Exception:
+                return None, False, f"AI rule '{rule.title}' was not checked: the judge response was invalid."
 
     results = await asyncio.gather(*(evaluate(r) for r in selected))
     for finding, _, limitation in results:
