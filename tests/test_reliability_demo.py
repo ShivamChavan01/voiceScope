@@ -14,6 +14,8 @@ async def test_demo_has_template_and_ai_scenarios():
     assert finding['category'] == 'policy_violation'
     assert finding['status'] == 'needs_review'
     assert finding['missing_evidence']
+    assert template['provider']['name'] == 'synthetic'
+    assert template['provider']['model'] == 'deterministic_rules'
 
     ai = by_id['demo-review-ai-identity']
     assert ai['provider']['name'] == 'recorded'
@@ -57,7 +59,8 @@ async def test_demo_scenarios_are_repeatable_and_explicitly_synthetic():
     ]
     for scenario in scenarios:
         assert scenario['data_source'] == 'synthetic_demo'
-        assert scenario['provider']['name'] in ('synthetic', 'recorded')
+        expected_provider = 'recorded' if scenario['run_id'] == 'demo-review-ai-identity' else 'synthetic'
+        assert scenario['provider']['name'] == expected_provider
         assert scenario['provider']['cost_usd'] == 0
         assert scenario['provider']['input_tokens'] == 0
         assert scenario['report']['quality_score'] is None

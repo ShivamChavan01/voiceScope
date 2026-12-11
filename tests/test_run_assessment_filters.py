@@ -78,12 +78,12 @@ async def test_existing_summary_counts_are_real_only_and_reconcile(seeded):
         sample['run_id'] = sample['run_id'].replace('demo-staging-', 'real-')
         await store.log_run(sample)
     summary = await store.get_run_summary()
-    assert summary['real_calls'] == 6
+    assert summary['real_calls'] == 8
     assert summary['demo_calls'] == 8
-    assert summary['total_calls'] == 14
+    assert summary['total_calls'] == 16
     assert summary['legacy_calls'] == 3
-    assert summary['confirmed_policy_calls'] == 2
-    assert summary['evaluated_policy_calls'] == 3
+    assert summary['confirmed_policy_calls'] == 3
+    assert summary['evaluated_policy_calls'] == 5
 
 
 async def test_empty_and_real_only_data_keep_the_same_scopes(seeded):
@@ -98,8 +98,8 @@ async def test_empty_and_real_only_data_keep_the_same_scopes(seeded):
         await store.log_run(sample)
     summary = await store.get_run_summary()
     assert summary['total_calls'] == 8
-    assert summary['real_calls'] == 6
-    assert summary['demo_calls'] == 2
+    assert summary['real_calls'] == 8
+    assert summary['demo_calls'] == 0
     assert summary['legacy_calls'] == 3
     assert (await store.get_runs(assessment='policy_matches'))['total'] == 3
 

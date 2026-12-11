@@ -19,7 +19,7 @@ from storage.stt_reviews import STTReviewStore
 
 async def staging_scenarios() -> list[dict]:
     samples = copy.deepcopy(await demo_scenarios())
-    for sample, name in zip(samples[:3], ['compliant', 'policy', 'escalation']):
+    for sample, name in zip(samples, ['compliant', 'policy', 'escalation', 'disclosure', 'ai-identity']):
         sample['run_id'] = 'demo-staging-' + name
         sample['analysis']['intent'] = 'Synthetic demo · ' + sample['analysis']['intent']
     template = samples[0]

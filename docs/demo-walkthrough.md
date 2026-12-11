@@ -10,7 +10,12 @@
 
 **50–60 seconds — No matches:** Open the compliant synthetic conversation. “No matches means neither of these two supported checks matched. It does not certify the whole call.”
 
-**60–75 seconds — Custom policies:** Open the recording-disclosure example to show a template rule's needs-review absence finding. Then open the identity example: “This confirmed finding uses a grounded quote, and its AI verdict is a recorded example rather than a live model result.”
+**60–75 seconds — Custom policies:**
+
+- `demo-review-disclosure` shows a recording-disclosure template rule with a needs-review absence finding.
+- `demo-review-ai-identity` shows an AI-judged identity check with a recorded, quote-verified judge response.
+
+The local reliability demo has five scenarios; staging seeds the full eight-call set.
 
 **75–90 seconds — Real call:** Open the real Bolna STT-only call, then STT quality. “This is the original Bolna recording and a separate Deepgram pass with real timestamps. This call has no Bolna turn timestamps or confirmed reference speaker roles, so an aligned quality rate remains unavailable.”
 

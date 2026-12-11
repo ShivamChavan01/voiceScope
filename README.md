@@ -103,7 +103,12 @@ Regression tests cover numeric support, invalid scores, incomplete model output,
 .venv/bin/python cli.py demo
 ```
 
-For the evidence review demo, select **Explore 3 synthetic scenarios** on Overview. This seeds a compliant conversation, a forbidden same-day refund promise, and an explicit supervisor-transfer refusal. Findings are computed from fictional policies and attributed transcripts. Seeding is idempotent and does not activate company policies. Synthetic rows have no fabricated timings, payment results, cost, or quality score and are excluded from real-call counters. The CLI above retains the older heuristic fixtures.
+For the evidence review demo, select **Explore 3 synthetic scenarios** on Overview. The button keeps its current text; in local mode `/api/v1/demo/reliability` seeds five reliability scenarios: the compliant conversation, forbidden same-day refund promise, explicit supervisor-transfer refusal, and these two additional cases:
+
+- `demo-review-disclosure`: a recording-disclosure template rule with a needs-review absence finding.
+- `demo-review-ai-identity`: an AI-judged identity check with a recorded, quote-verified judge response.
+
+In staging, the route delegates to `seed_staging_demo()` and seeds the full eight-call staging set. Findings use fictional policies and attributed transcripts; seeding is idempotent and does not activate company policies. Synthetic rows have no fabricated timings, payment results, cost, or quality score and are excluded from real-call counters. The CLI above retains the older heuristic fixtures.
 
 Configure actual company rules in **Settings → Policies** before evaluating real calls. Two bounded rule types are supported: no same-day refund guarantees and honoring explicit escalation requests. Policy configuration uses English templates; transcript checks cover bounded English wording and a limited romanized Hindi refund-guarantee construction. Reference knowledge does not activate these rules. Each assessment stores the applied policy version and exact transcript quotes. A refund-completion statement without an action result is an **unverified claim**. See [reliability contracts and setup](docs/reliability.md).
 

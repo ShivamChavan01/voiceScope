@@ -14,7 +14,7 @@ The Render backend also needs both `STAGING_DEMO_ONLY=true` and `PUBLIC_SYNTHETI
 
 Public startup refuses a data directory containing non-synthetic calls without deleting or modifying those records. Use a separate ephemeral DATA_DIR, no external database and no live provider credentials. This is a public fixture environment, not visitor identity or tenant isolation.
 
-Startup seeds eight canonical calls, including a template-rule example and an AI-judged example with a recorded response. The older reliability seed route reuses those IDs in synthetic staging. Existing three legacy copies are preserved and identified as earlier copies in the UI. Public callers cannot invoke either seed route. Startup can restore expired synthetic artifacts without generating real references or extending real-recording retention.
+Startup seeds the full eight-call staging set: five reliability scenarios (three existing and two new), one hand-labeled contradiction, and two STT cases. In staging, `POST /api/v1/demo/reliability` delegates to `seed_staging_demo()` and seeds this full set. In local mode, the same route seeds the five reliability scenarios. Existing three legacy copies are preserved and identified as earlier copies in the UI. Public callers cannot invoke either seed route. Startup can restore expired synthetic artifacts without generating real references or extending real-recording retention.
 
 Pagination accepts limits 1–200, offset 0–2,147,483,647. Invalid parameters return FastAPI's 422 response before database work. Other paginated lists use the same limit range.
 
