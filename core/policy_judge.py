@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import re
 from typing import Awaitable, Callable, Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -40,7 +41,8 @@ def _transcript_block(turns: list[dict]) -> str:
         turn = turn if isinstance(turn, dict) else {}
         role = turn.get('role') or 'unknown'
         text = turn.get('text') if isinstance(turn.get('text'), str) else ''
-        rows.append(f"[{i}] {role}: {text.replace(chr(10), ' ').replace(chr(13), ' ')}")
+        text = re.sub(r'</?\s*transcript\s*>', '[transcript-tag]', text.replace(chr(10), ' ').replace(chr(13), ' '), flags=re.IGNORECASE)
+        rows.append(f"[{i}] {role}: {text}")
     return '\n'.join(rows)
 
 

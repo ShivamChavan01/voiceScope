@@ -153,7 +153,7 @@ Production needs a private backend configuration, durable storage, frontend auth
 
 ## Known limits
 
-- Deterministic policy detection covers explicit English patterns for two supported rule types. No matches do not establish overall compliance. Arbitrary policy prose and semantic paraphrase detection are unsupported.
+- The two built-in policy rules match bounded English patterns (plus a limited romanized-Hindi refund guarantee). Template rules (`must_say`, `must_not_say`, `if_then`) match normalized whole-word phrases; they do not detect paraphrases. AI-judged rules need a configured LLM provider, are capped at 10 enabled rules and 60,000 transcript characters, and only quotes that appear word-for-word in the cited turn count as evidence. No findings does not establish overall compliance. See [docs/custom-policies.md](docs/custom-policies.md).
 - Policies use a local SQLite store (`POLICY_DB_PATH`, otherwise `DATA_DIR/policies.db`) even when run storage uses PostgreSQL. This is a single-workspace implementation without tenant isolation.
 - Numeric support checks presence and currency, not attribution, negation, time ordering, or whether two values refer to the same entity.
 - Citation, sentiment, outcome, and escalation checks are heuristics. They can require review on valid calls.

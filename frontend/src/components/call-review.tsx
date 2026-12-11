@@ -12,7 +12,7 @@ export function ReviewBadge({ run }: { run: Run }) {
 
 export function CallReport({ run, onChecks }: { run: Run; onChecks: () => void }) {
   const summary = run.evaluation?.report?.executive_summary;
-  if (typeof summary !== 'string' || !summary.trim() || !run.provider || run.provider === 'synthetic' || run.status === 'failed') return null;
+  if (typeof summary !== 'string' || !summary.trim() || !run.provider || run.provider === 'synthetic' || run.provider === 'recorded' || run.evaluation?.data_source === 'synthetic_demo' || run.status === 'failed') return null;
   const messages = run.evaluation?.harness?.validation_errors;
   const warnings = Array.isArray(messages) ? messages.filter(message => typeof message === 'string' && message.trim()) : [];
   const needsReview = run.status === 'partial' || warnings.length > 0;
@@ -84,9 +84,9 @@ export function FindingsPanel({ run, onEvidence }: { run: Run; onEvidence: (turn
                 <span className={`review-badge ${finding.status === 'confirmed' ? 'review-badge-confirmed' : 'review-badge-review'}`}>{categoryLabel(finding.category)}</span>
                 <span className="finding-certainty">{finding.status === 'confirmed' ? 'Confirmed rule match' : 'Needs review'}</span>
                 {method === 'template' && <span className="review-badge review-badge-template">Template rule</span>}
-                {method === 'ai_judge' && judge?.grounding === 'verified' && <span className="review-badge review-badge-verified">AI-judged · quotes verified</span>}
+                {method === 'ai_judge' && judge?.grounding === 'verified' && finding.evidence.length > 0 && <span className="review-badge review-badge-verified">AI-judged · quotes verified</span>}
                 {method === 'ai_judge' && judge?.grounding === 'failed' && <span className="review-badge review-badge-ungrounded">AI-judged · quote not found</span>}
-                {method === 'ai_judge' && judge?.grounding !== 'verified' && judge?.grounding !== 'failed' && <span className="review-badge review-badge-template">AI-judged</span>}
+                {method === 'ai_judge' && judge?.grounding !== 'failed' && !(judge?.grounding === 'verified' && finding.evidence.length > 0) && <span className="review-badge review-badge-template">AI-judged</span>}
                 <span className={`finding-severity severity-${finding.severity}`}>{finding.severity}</span>
               </div>
               <h3>{finding.title}</h3>

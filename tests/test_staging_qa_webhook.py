@@ -264,7 +264,8 @@ def test_qa_summary_mentions_ai_judge_when_ai_rules_enabled(qa, monkeypatch):
     result = client.get('/api/v1/runs/' + CALL, headers={'X-API-Key': KEY}).json()['evaluation']
     assert 'No LLM evaluator was called.' not in result['report']['executive_summary']
     assert 'AI-judged policy rules were evaluated' in result['report']['executive_summary']
-    assert result['policy_scope'].endswith('AI-judged rules: quotes verified against the transcript.')
+    assert 'AI-judged rules: quotes verified against the transcript.' in result['policy_scope']
+    assert 'Deterministic English patterns only' not in result['policy_scope']
     assert 'ai-greeting' in result['reliability']['checked_rule_ids']
 
 

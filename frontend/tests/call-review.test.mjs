@@ -146,3 +146,17 @@ test('ai finding without judge provenance does not claim a missing quote', () =>
   assert.ok(!html.includes('quote not found'));
   assert.ok(!html.includes('quotes verified'));
 });
+
+test('recorded and synthetic-demo summaries are not labeled AI-generated', () => {
+  const report = { executive_summary: 'Recorded example summary' };
+  for (const run of [
+    { ...base, status: 'completed', provider: 'recorded', intent: 'x', evaluation: { report } },
+    { ...base, status: 'completed', provider: 'groq', intent: 'x', evaluation: { report, data_source: 'synthetic_demo' } },
+  ]) assert.equal(render(CallReport, run), '');
+});
+
+test('unclear ai finding without cited evidence does not claim verified quotes', () => {
+  const html = render(FindingsPanel, { ...base, evaluation: { reliability: { ...report, findings: [{ ...finding, category: 'insufficient_evidence', evidence: [], method: 'ai_judge', judge: { provider: 'OpenAI', model: 'gpt-4o-mini', prompt_version: 'v1', grounding: 'verified', rejected_quotes: [] } }] } } });
+  assert.ok(html.includes('AI-judged'));
+  assert.ok(!html.includes('quotes verified'));
+});

@@ -41,7 +41,7 @@ async def process_qa_call(event: WebhookEvent, *, prepare_reference: bool = True
     reliability = await assess_policies(turns, policies)
     ai_rule_ids = {rule.id for rule in policies if rule.enabled and rule.kind == 'ai_judge'}
     judge_ran = bool(ai_rule_ids & set(reliability.checked_rule_ids))
-    summary = ('Authorized real QA call. Original Bolna transcript and provider diagnostics; deterministic staging policy checks only. '
+    summary = ('Authorized real QA call. Original Bolna transcript and provider diagnostics; deterministic and template staging policy checks. '
                'AI-judged policy rules were evaluated; their quotes are verified against the transcript. Independent transcription status is reported separately in STT quality. '
                'STT requires verified comparison evidence. Storage is ephemeral.') if judge_ran else (
                'Authorized real QA call. Original Bolna transcript and provider diagnostics; deterministic staging policy checks only. '
@@ -61,7 +61,7 @@ async def process_qa_call(event: WebhookEvent, *, prepare_reference: bool = True
         'transcript_meta': {'word_count': len(transcript.split()),
                             'duration_seconds': event.duration_ms / 1000 if event.duration_ms is not None else None},
         'reliability': reliability.model_dump(mode='json'),
-        'policy_scope': 'Configured staging demo policies. Deterministic English patterns only; these are not verified agent instructions.' + (' AI-judged rules: quotes verified against the transcript.' if judge_ran else ''),
+        'policy_scope': ('Configured staging demo policies. Deterministic and template phrase checks; AI-judged rules: quotes verified against the transcript. These are not verified agent instructions.' if judge_ran else 'Configured staging demo policies. Deterministic English patterns only; these are not verified agent instructions.'),
         'speech_diagnostics': bolna_speech_diagnostics(event.raw).model_dump(mode='json'),
         'stt_source': bolna_transcript(transcript).model_dump(mode='json'),
         'stt_quality': review.model_dump(mode='json'),
