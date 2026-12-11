@@ -1,6 +1,8 @@
 import type { Run } from './api';
 
-export type PolicyKind = 'no_same_day_refund_guarantee' | 'honor_escalation_request';
+export type PolicyKind = 'no_same_day_refund_guarantee' | 'honor_escalation_request' | 'must_say' | 'must_not_say' | 'if_then' | 'ai_judge';
+export type PolicySeverity = 'high' | 'medium';
+export type PolicyConfig = { phrases?: string[]; within_agent_turns?: number | null; trigger_phrases?: string[]; required_phrases?: string[] };
 export interface PolicyRule {
   id: string;
   title: string;
@@ -8,6 +10,8 @@ export interface PolicyRule {
   text: string;
   enabled: boolean;
   version: string;
+  config?: PolicyConfig;
+  severity?: PolicySeverity;
 }
 export interface PolicySnapshot {
   id: string;
@@ -15,12 +19,21 @@ export interface PolicySnapshot {
   kind: PolicyKind;
   text: string;
   version: string;
+  config?: PolicyConfig;
+  severity?: PolicySeverity;
 }
 export interface FindingEvidence {
   turn_index: number;
   speaker_role: string;
   role_source: string;
   quote: string;
+}
+export interface JudgeProvenance {
+  provider: string;
+  model: string;
+  prompt_version: string;
+  grounding: 'verified' | 'failed';
+  rejected_quotes: string[];
 }
 export interface ReliabilityFinding {
   id: string;
@@ -32,6 +45,8 @@ export interface ReliabilityFinding {
   evidence: FindingEvidence[];
   policy_id: string | null;
   missing_evidence: string[];
+  method?: 'deterministic' | 'template' | 'ai_judge';
+  judge?: JudgeProvenance | null;
 }
 export interface ReliabilityReport {
   schema_version: '1';
@@ -70,15 +85,30 @@ function strings(value: unknown): value is string[] {
   return Array.isArray(value) && value.every(item => typeof item === 'string');
 }
 function kind(value: unknown): value is PolicyKind {
-  return value === 'no_same_day_refund_guarantee' || value === 'honor_escalation_request';
+  return value === 'no_same_day_refund_guarantee' || value === 'honor_escalation_request'
+    || value === 'must_say' || value === 'must_not_say' || value === 'if_then' || value === 'ai_judge';
+}
+function policySeverity(value: unknown): value is PolicySeverity {
+  return value === 'high' || value === 'medium';
 }
 function snapshot(value: unknown): value is PolicySnapshot {
   return record(value) && typeof value.id === 'string' && typeof value.title === 'string' && kind(value.kind)
-    && typeof value.text === 'string' && typeof value.version === 'string';
+    && typeof value.text === 'string' && typeof value.version === 'string'
+    && (value.config === undefined || record(value.config))
+    && (value.severity === undefined || policySeverity(value.severity));
 }
 function evidence(value: unknown): value is FindingEvidence {
   return record(value) && typeof value.turn_index === 'number' && Number.isInteger(value.turn_index) && value.turn_index >= 0
     && typeof value.speaker_role === 'string' && typeof value.role_source === 'string' && typeof value.quote === 'string';
+}
+function findingMethod(value: unknown): value is 'deterministic' | 'template' | 'ai_judge' {
+  return value === 'deterministic' || value === 'template' || value === 'ai_judge';
+}
+function judgeProvenance(value: unknown): value is JudgeProvenance {
+  return record(value) && typeof value.provider === 'string' && typeof value.model === 'string'
+    && typeof value.prompt_version === 'string'
+    && (value.grounding === 'verified' || value.grounding === 'failed')
+    && strings(value.rejected_quotes);
 }
 function finding(value: unknown): value is ReliabilityFinding {
   return record(value) && typeof value.id === 'string' && typeof value.title === 'string'
@@ -86,7 +116,9 @@ function finding(value: unknown): value is ReliabilityFinding {
     && (value.status === 'confirmed' || value.status === 'needs_review')
     && (value.severity === 'high' || value.severity === 'medium' || value.severity === 'info')
     && Array.isArray(value.evidence) && value.evidence.every(evidence)
-    && (value.policy_id === null || typeof value.policy_id === 'string') && strings(value.missing_evidence);
+    && (value.policy_id === null || typeof value.policy_id === 'string') && strings(value.missing_evidence)
+    && (value.method === undefined || findingMethod(value.method))
+    && (value.judge === undefined || value.judge === null || judgeProvenance(value.judge));
 }
 export function readReliability(value: unknown): ReliabilityReport | null {
   if (!record(value) || value.schema_version !== '1' || (value.status !== 'assessed' && value.status !== 'insufficient_evidence')) return null;
@@ -94,7 +126,13 @@ export function readReliability(value: unknown): ReliabilityReport | null {
     || !value.policy_snapshots.every(snapshot) || !Array.isArray(value.findings) || !value.findings.every(finding)) return null;
   return {
     schema_version: value.schema_version, status: value.status, checked_rule_ids: value.checked_rule_ids,
-    policy_snapshots: value.policy_snapshots, findings: value.findings, limitations: value.limitations,
+    policy_snapshots: value.policy_snapshots,
+    findings: value.findings.map(item => ({
+      ...item,
+      method: item.method ?? 'deterministic',
+      judge: item.judge ?? null,
+    })),
+    limitations: value.limitations,
   };
 }
 function nullableMetric(value: unknown): value is number | null {

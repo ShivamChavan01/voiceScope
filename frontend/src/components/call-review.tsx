@@ -76,9 +76,23 @@ export function FindingsPanel({ run, onEvidence }: { run: Run; onEvidence: (turn
           {report.findings.length === 0 && <section className="call-no-findings"><FileQuestion size={22} aria-hidden="true" /><h3>No policy findings recorded</h3><p>{report.status === 'assessed' && report.checked_rule_ids.length > 0 ? 'No configured rule matched. This does not establish overall compliance.' : 'Policy assessment is incomplete. This does not establish compliance.'}</p></section>}
           {report.findings.map(finding => {
             const policy = report.policy_snapshots.find(item => item.id === finding.policy_id);
+            const method = finding.method ?? 'deterministic';
+            const judge = finding.judge ?? null;
+            const rejectedQuotes = judge?.rejected_quotes ?? [];
             return <article className={`finding-card finding-card-${finding.status}`} key={finding.id}>
-              <div className="finding-meta"><span className={`review-badge ${finding.status === 'confirmed' ? 'review-badge-confirmed' : 'review-badge-review'}`}>{categoryLabel(finding.category)}</span><span className="finding-certainty">{finding.status === 'confirmed' ? 'Confirmed rule match' : 'Needs review'}</span><span className={`finding-severity severity-${finding.severity}`}>{finding.severity}</span></div>
-              <h3>{finding.title}</h3><p>{finding.explanation}</p>
+              <div className="finding-meta">
+                <span className={`review-badge ${finding.status === 'confirmed' ? 'review-badge-confirmed' : 'review-badge-review'}`}>{categoryLabel(finding.category)}</span>
+                <span className="finding-certainty">{finding.status === 'confirmed' ? 'Confirmed rule match' : 'Needs review'}</span>
+                {method === 'template' && <span className="review-badge review-badge-template">Template rule</span>}
+                {method === 'ai_judge' && <span className={`review-badge ${judge?.grounding === 'verified' ? 'review-badge-verified' : 'review-badge-ungrounded'}`}>{judge?.grounding === 'verified' ? 'AI-judged · quotes verified' : 'AI-judged · quote not found'}</span>}
+                <span className={`finding-severity severity-${finding.severity}`}>{finding.severity}</span>
+              </div>
+              <h3>{finding.title}</h3>
+              {method === 'ai_judge' && judge && <div className="finding-judge-model">{judge.provider} / {judge.model}</div>}
+              {method === 'ai_judge'
+                ? <div className="finding-reasoning"><span className="review-eyebrow">Judge reasoning</span><p>{finding.explanation}</p></div>
+                : <p>{finding.explanation}</p>}
+              {method === 'ai_judge' && rejectedQuotes.length > 0 && <div className="finding-rejected-quotes"><span className="review-eyebrow">Quotes not found in transcript</span><ul>{rejectedQuotes.map((quote, index) => <li key={index}>{quote}</li>)}</ul></div>}
               <div className="finding-evidence">
                 <span className="review-eyebrow">Transcript evidence</span>
                 {finding.evidence.length === 0 ? <p>No attributable transcript excerpt is available.</p> : finding.evidence.map((item, index) => <div key={`${item.turn_index}-${index}`}><blockquote>{item.quote}</blockquote><button className="evidence-jump" onClick={() => onEvidence(item.turn_index)}>Turn {item.turn_index + 1} · {item.speaker_role}{item.role_source === 'model_inference' ? ' · inferred role' : ''}<ArrowUpRight size={13} /></button></div>)}

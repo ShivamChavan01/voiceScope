@@ -78,6 +78,35 @@ test('missing policy snapshots never hide recorded findings or their evidence', 
   assert.doesNotMatch(html, /Confirmed rule match/);
 });
 
+test('AI finding shows verified badge and model', () => {
+  const html = render(FindingsPanel, { ...base, evaluation: { reliability: { ...report, findings: [{ ...finding, method: 'ai_judge', judge: { provider: 'OpenAI', model: 'gpt-4o-mini', prompt_version: 'v1', grounding: 'verified', rejected_quotes: [] } }] } } });
+  for (const text of ['AI-judged · quotes verified', 'OpenAI / gpt-4o-mini', 'Judge reasoning']) assert.ok(html.includes(text), text);
+  assert.doesNotMatch(html, /Quotes not found in transcript/);
+});
+test('fabricated quote finding lists rejected quotes as plain text', () => {
+  const html = render(FindingsPanel, { ...base, evaluation: { reliability: { ...report, findings: [{ ...finding, method: 'ai_judge', judge: { provider: 'OpenAI', model: 'gpt-4o-mini', prompt_version: 'v1', grounding: 'failed', rejected_quotes: ['invented <script>quote</script>'] } }] } } });
+  for (const text of ['AI-judged · quote not found', 'Quotes not found in transcript', 'invented &lt;script&gt;quote&lt;/script&gt;']) assert.ok(html.includes(text), text);
+  const emptyRejectedHtml = render(FindingsPanel, { ...base, evaluation: { reliability: { ...report, findings: [{ ...finding, method: 'ai_judge', judge: { provider: 'OpenAI', model: 'gpt-4o-mini', prompt_version: 'v1', grounding: 'failed', rejected_quotes: [] } }] } } });
+  assert.ok(emptyRejectedHtml.includes('AI-judged · quote not found'));
+  assert.doesNotMatch(emptyRejectedHtml, /Quotes not found in transcript/);
+});
+test('template finding shows template badge', () => {
+  const html = render(FindingsPanel, { ...base, evaluation: { reliability: { ...report, findings: [{ ...finding, method: 'template', judge: null }] } } });
+  assert.ok(html.includes('Template rule'));
+  assert.doesNotMatch(html, /Judge reasoning/);
+});
+test('legacy finding shows no method badge', () => {
+  const html = render(FindingsPanel, { ...base, evaluation: { reliability: { ...report, findings: [finding] } } });
+  assert.doesNotMatch(html, /Template rule|AI-judged|Judge reasoning/);
+});
+test('old stored findings lacking method and judge normalize to deterministic and null', async () => {
+  const { readReliability } = await import(new URL('../src/lib/reliability.ts', import.meta.url).href);
+  const parsed = readReliability({ ...report, findings: [finding] });
+  assert.equal(parsed?.findings[0].method, 'deterministic');
+  assert.equal(parsed?.findings[0].judge, null);
+  assert.equal(readReliability({ ...report, findings: [{ ...finding, method: 'ai_judge', judge: { provider: 'OpenAI' } }] }), null);
+});
+
 test('empty findings use one short state and keep assessment limits visible without claiming compliance', () => {
   const html = render(FindingsPanel, base);
   assert.match(html, /No policy findings recorded/);
