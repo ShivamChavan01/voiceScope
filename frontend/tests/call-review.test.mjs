@@ -139,3 +139,10 @@ test('recording panel never invents retained audio or fetches during server rend
   assert.match(html, /Loading recording/);
   assert.doesNotMatch(html, /<audio|Deepgram|transcrib/);
 });
+
+test('ai finding without judge provenance does not claim a missing quote', () => {
+  const html = render(FindingsPanel, { ...base, evaluation: { reliability: { ...report, findings: [{ ...finding, method: 'ai_judge' }] } } });
+  assert.ok(html.includes('AI-judged'));
+  assert.ok(!html.includes('quote not found'));
+  assert.ok(!html.includes('quotes verified'));
+});
