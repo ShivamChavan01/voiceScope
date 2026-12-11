@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from core.template_rules import normalize_text
+from core.template_rules import normalize_text, phrase_in
 
 
 class Citation(BaseModel):
@@ -20,6 +20,11 @@ class CitationCheck(BaseModel):
     reason: Literal['ok', 'turn_out_of_range', 'empty_quote', 'quote_not_found']
 
 
+def _turn_text(turn) -> str:
+    text = turn.get('text') if isinstance(turn, dict) else None
+    return text if isinstance(text, str) else ''
+
+
 def verify_citations(turns: list[dict], citations: list[Citation]) -> list[CitationCheck]:
     """Check each quote against only the transcript turn named by its citation."""
     checks = []
@@ -30,7 +35,7 @@ def verify_citations(turns: list[dict], citations: list[Citation]) -> list[Citat
             quote = normalize_text(citation.quote)
             if len(quote) < 2:
                 reason = 'empty_quote'
-            elif quote in normalize_text(turns[citation.turn_index].get('text', '')):
+            elif phrase_in(_turn_text(turns[citation.turn_index]), quote):
                 reason = 'ok'
             else:
                 reason = 'quote_not_found'

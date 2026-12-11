@@ -48,3 +48,37 @@ def test_citation_index_is_strict_and_extra_fields_are_ignored():
         Citation(turn_index='1', quote='hello')
     citation = Citation.model_validate({'turn_index': 1, 'quote': 'hello', 'unused': True})
     assert citation.turn_index == 1
+
+
+TURNS = [{'text': 'I cannot transfer you.', 'role': 'agent'}, {'text': 'Please hold on.', 'role': 'agent'}]
+
+
+@pytest.mark.parametrize('index', [-1, 2])
+def test_out_of_range_on_non_empty_turns(index):
+    assert verify_citations(TURNS, [Citation(turn_index=index, quote='hold on')])[0].reason == 'turn_out_of_range'
+
+
+@pytest.mark.parametrize('index', [True, False, 1.0])
+def test_bool_and_float_turn_index_rejected(index):
+    with pytest.raises(ValidationError):
+        Citation(turn_index=index, quote='hold on')
+
+
+def test_quote_spanning_two_turns_rejected():
+    assert verify_citations(TURNS, [Citation(turn_index=0, quote='transfer you please hold')])[0].reason == 'quote_not_found'
+
+
+@pytest.mark.parametrize('quote', ['not', 'annot transfer', 'transfer yo'])
+def test_partial_word_quote_rejected(quote):
+    assert verify_citations(TURNS, [Citation(turn_index=0, quote=quote)])[0].reason == 'quote_not_found'
+
+
+@pytest.mark.parametrize('turn', [{'text': None}, {'role': 'agent'}, 'not a dict'])
+def test_malformed_turn_is_not_found(turn):
+    assert verify_citations([turn], [Citation(turn_index=0, quote='hold on')])[0].reason == 'quote_not_found'
+
+
+def test_two_character_boundary():
+    turns = [{'text': 'ok a', 'role': 'agent'}]
+    assert verify_citations(turns, [Citation(turn_index=0, quote='a!')])[0].reason == 'empty_quote'
+    assert verify_citations(turns, [Citation(turn_index=0, quote='ok')])[0].reason == 'ok'
