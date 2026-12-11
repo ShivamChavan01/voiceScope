@@ -7,7 +7,64 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-PolicyKind = Literal['no_same_day_refund_guarantee', 'honor_escalation_request']
+PolicyKind = Literal[
+    'no_same_day_refund_guarantee', 'honor_escalation_request', 'must_say', 'must_not_say', 'if_then', 'ai_judge',
+]
+LEGACY_KINDS: frozenset[str] = frozenset({'no_same_day_refund_guarantee', 'honor_escalation_request'})
+JUDGE_PROMPT_VERSION = 'judge-v1'
+
+
+def _clean_phrases(value):
+    if not isinstance(value, list):
+        return value
+    cleaned = [item.strip() if isinstance(item, str) else item for item in value]
+    if not 1 <= len(cleaned) <= 20:
+        raise ValueError('Provide between 1 and 20 phrases')
+    seen: set[str] = set()
+    for item in cleaned:
+        if not isinstance(item, str) or not 1 <= len(item) <= 200:
+            raise ValueError('Each phrase must be 1-200 characters')
+        key = item.casefold()
+        if key in seen:
+            raise ValueError('Phrases must be unique (case-insensitive)')
+        seen.add(key)
+    return cleaned
+
+
+class MustSayConfig(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    phrases: list[str]
+    within_agent_turns: int | None = Field(default=None, ge=1, le=50)
+
+    _phrases = field_validator('phrases', mode='before')(_clean_phrases)
+
+
+class MustNotSayConfig(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    phrases: list[str]
+
+    _phrases = field_validator('phrases', mode='before')(_clean_phrases)
+
+
+class IfThenConfig(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    trigger_phrases: list[str]
+    required_phrases: list[str]
+    within_agent_turns: int = Field(default=2, ge=1, le=10)
+
+    _phrases = field_validator('trigger_phrases', 'required_phrases', mode='before')(_clean_phrases)
+
+
+class AiJudgeConfig(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+
+_CONFIG_MODELS = {
+    'must_say': MustSayConfig, 'must_not_say': MustNotSayConfig, 'if_then': IfThenConfig, 'ai_judge': AiJudgeConfig,
+}
 
 
 def _policy_supported(kind: PolicyKind, text: str) -> bool:
@@ -37,6 +94,8 @@ class PolicyRule(BaseModel):
     text: str = Field(min_length=1, max_length=10000)
     enabled: bool = Field(default=True, strict=True)
     version: str = ''
+    config: dict = Field(default_factory=dict)
+    severity: Literal['high', 'medium'] = 'high'
 
     @field_validator('id', 'title', 'text', mode='before')
     @classmethod
@@ -50,11 +109,25 @@ class PolicyRule(BaseModel):
             raise ValueError('Policy ID must contain only letters, numbers, dots, colons, underscores or hyphens')
         return value
 
+    def typed_config(self) -> MustSayConfig | MustNotSayConfig | IfThenConfig | AiJudgeConfig | None:
+        model = _CONFIG_MODELS.get(self.kind)
+        return model(**self.config) if model else None
+
     @model_validator(mode='after')
     def validate_rule(self):
-        if not _policy_supported(self.kind, self.text):
-            raise ValueError('Policy text must explicitly express the selected unconditional supported rule')
-        payload = json.dumps([self.kind, self.text], ensure_ascii=False, separators=(',', ':'))
+        if self.kind in LEGACY_KINDS:
+            if self.config:
+                raise ValueError('Legacy policy kinds do not accept config')
+            if not _policy_supported(self.kind, self.text):
+                raise ValueError('Policy text must explicitly express the selected unconditional supported rule')
+            payload = json.dumps([self.kind, self.text], ensure_ascii=False, separators=(',', ':'))
+        else:
+            object.__setattr__(self, 'config', self.typed_config().model_dump())
+            payload = json.dumps(
+                [self.kind, self.text, self.config, self.severity]
+                + ([JUDGE_PROMPT_VERSION] if self.kind == 'ai_judge' else []),
+                ensure_ascii=False, separators=(',', ':'), sort_keys=True,
+            )
         object.__setattr__(self, 'version', hashlib.sha256(payload.encode()).hexdigest())
         return self
 
@@ -67,6 +140,8 @@ class PolicySnapshot(BaseModel):
     kind: PolicyKind
     text: str
     version: str
+    config: dict = Field(default_factory=dict)
+    severity: str = 'high'
 
 
 class Evidence(BaseModel):
@@ -74,6 +149,14 @@ class Evidence(BaseModel):
     speaker_role: str
     role_source: str
     quote: str = Field(min_length=1)
+
+
+class JudgeProvenance(BaseModel):
+    provider: str
+    model: str
+    prompt_version: str
+    grounding: Literal['verified', 'failed']
+    rejected_quotes: list[str] = Field(default_factory=list)
 
 
 class Finding(BaseModel):
@@ -86,6 +169,8 @@ class Finding(BaseModel):
     evidence: list[Evidence] = Field(default_factory=list)
     policy_id: str | None = None
     missing_evidence: list[str] = Field(default_factory=list)
+    method: Literal['deterministic', 'template', 'ai_judge'] = 'deterministic'
+    judge: JudgeProvenance | None = None
 
 
 class ReliabilityReport(BaseModel):
@@ -297,7 +382,9 @@ def _finding_id(kind: str, policy_id: str | None, evidence: list[Evidence]) -> s
 
 
 def _policy_finding(rule: PolicyRule, title: str, explanation: str, evidence: list[Evidence],
-                    missing_evidence: list[str] | None = None) -> Finding:
+                    missing_evidence: list[str] | None = None, *,
+                    method: Literal['deterministic', 'template', 'ai_judge'] = 'deterministic',
+                    judge: JudgeProvenance | None = None) -> Finding:
     missing = list(missing_evidence or [])
     attributed = all(item.role_source == 'transcript_label' and item.speaker_role in ('agent', 'customer') for item in evidence)
     if not attributed:
@@ -305,11 +392,12 @@ def _policy_finding(rule: PolicyRule, title: str, explanation: str, evidence: li
     confirmed = not missing
     return Finding(
         id=_finding_id(rule.kind, rule.id, evidence), category='policy_violation',
-        status='confirmed' if confirmed else 'needs_review', severity='high' if confirmed else 'medium',
+        status='confirmed' if confirmed else 'needs_review',
+        severity=(rule.severity if rule.kind not in LEGACY_KINDS else 'high') if confirmed else 'medium',
         title=title, explanation=explanation + (
             '' if attributed else ' Speaker attribution is inferred or unknown, so confirm the roles before concluding a violation.'
         ), evidence=evidence, policy_id=rule.id,
-        missing_evidence=missing,
+        missing_evidence=missing, method=method, judge=judge,
     )
 
 
