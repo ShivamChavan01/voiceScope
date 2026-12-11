@@ -14,15 +14,13 @@ LEGACY_KINDS: frozenset[str] = frozenset({'no_same_day_refund_guarantee', 'honor
 JUDGE_PROMPT_VERSION = 'judge-v1'
 
 
-def _clean_phrases(value):
-    if not isinstance(value, list):
-        return value
-    cleaned = [item.strip() if isinstance(item, str) else item for item in value]
+def _clean_phrases(value: list[str]) -> list[str]:
+    cleaned = [item.strip() for item in value]
     if not 1 <= len(cleaned) <= 20:
         raise ValueError('Provide between 1 and 20 phrases')
     seen: set[str] = set()
     for item in cleaned:
-        if not isinstance(item, str) or not 1 <= len(item) <= 200:
+        if not 1 <= len(item) <= 200:
             raise ValueError('Each phrase must be 1-200 characters')
         key = item.casefold()
         if key in seen:
@@ -37,7 +35,7 @@ class MustSayConfig(BaseModel):
     phrases: list[str]
     within_agent_turns: int | None = Field(default=None, ge=1, le=50)
 
-    _phrases = field_validator('phrases', mode='before')(_clean_phrases)
+    _phrases = field_validator('phrases', mode='after')(_clean_phrases)
 
 
 class MustNotSayConfig(BaseModel):
@@ -45,7 +43,7 @@ class MustNotSayConfig(BaseModel):
 
     phrases: list[str]
 
-    _phrases = field_validator('phrases', mode='before')(_clean_phrases)
+    _phrases = field_validator('phrases', mode='after')(_clean_phrases)
 
 
 class IfThenConfig(BaseModel):
@@ -55,7 +53,7 @@ class IfThenConfig(BaseModel):
     required_phrases: list[str]
     within_agent_turns: int = Field(default=2, ge=1, le=10)
 
-    _phrases = field_validator('trigger_phrases', 'required_phrases', mode='before')(_clean_phrases)
+    _phrases = field_validator('trigger_phrases', 'required_phrases', mode='after')(_clean_phrases)
 
 
 class AiJudgeConfig(BaseModel):
