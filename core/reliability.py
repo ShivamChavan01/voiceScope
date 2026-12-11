@@ -401,12 +401,16 @@ def _policy_finding(rule: PolicyRule, title: str, explanation: str, evidence: li
 
 def evaluate_reliability(turns: list[dict], policies: list[PolicyRule]) -> ReliabilityReport:
     """Evaluate only supported explicit rules; missing action results never prove failure."""
-    active = [policy for policy in policies if policy.enabled]
+    active = [policy for policy in policies if policy.enabled and policy.kind != 'ai_judge']
+    template_rules = [policy for policy in active if policy.kind in ('must_say', 'must_not_say', 'if_then')]
+    legacy_rules = [policy for policy in active if policy.kind in LEGACY_KINDS]
     result = ReliabilityReport(
         checked_rule_ids=[policy.id for policy in active],
         policy_snapshots=[PolicySnapshot(**policy.model_dump(exclude={'enabled'})) for policy in active],
-        limitations=['Checks cover bounded English patterns and a limited romanized Hindi refund guarantee; no matches do not establish overall compliance.'],
+        limitations=(['Checks cover bounded English patterns and a limited romanized Hindi refund guarantee; no matches do not establish overall compliance.'] if legacy_rules else []),
     )
+    if template_rules:
+        result.limitations.append('Template rules match exact phrases after normalization; paraphrases are not detected.')
     valid_turns = [
         (index, turn) for index, turn in enumerate(turns)
         if isinstance(turn, dict) and isinstance(turn.get('text'), str) and turn['text'].strip()
@@ -518,4 +522,7 @@ def evaluate_reliability(turns: list[dict], policies: list[PolicyRule]) -> Relia
                             [request, _evidence(index, turn, sentence)],
                         ))
                         request = None
+    if template_rules:
+        from core.template_rules import evaluate_template_rules
+        result.findings.extend(evaluate_template_rules(valid_turns, template_rules))
     return result
