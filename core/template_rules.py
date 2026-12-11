@@ -73,7 +73,8 @@ def _must_not_say(rule: PolicyRule, config: MustNotSayConfig, valid_turns: list[
         for sentence in _sentences(turn['text']):
             if not any(phrase_in(sentence, phrase) for phrase in config.phrases):
                 continue
-            uncertain = bool(_NEGATED_OR_REPORTED.search(sentence) or _QUOTED.search(sentence))
+            straight = sentence.translate(_QUOTE_TRANSLATION)
+            uncertain = bool(_NEGATED_OR_REPORTED.search(straight) or _QUOTED.search(straight))
             findings.append(_template_finding(
                 rule, rule.title, 'A configured prohibited phrase appears in this sentence.',
                 [_evidence(index, turn, sentence)], ['statement_intent'] if uncertain else None,

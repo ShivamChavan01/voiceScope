@@ -26,6 +26,14 @@ def test_must_not_say_negated_needs_review():
     assert 'statement_intent' in finding.missing_evidence
 
 
+def test_must_not_say_curly_negation_and_quote_need_review():
+    policy = rule('must_not_say', {'phrases': ['promise a refund']})
+    for text in ('I can’t promise a refund today.', 'You may hear ‘promise a refund’ elsewhere.'):
+        finding = evaluate_reliability([turn(text)], [policy]).findings[0]
+        assert finding.status == 'needs_review', text
+        assert 'statement_intent' in finding.missing_evidence
+
+
 def test_must_not_say_ignores_customer_turns():
     assert evaluate_reliability([turn('I promise a refund today.', 'customer')], [rule('must_not_say', {'phrases': ['promise a refund']})]).findings == []
 
