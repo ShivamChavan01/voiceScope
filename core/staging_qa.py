@@ -38,8 +38,9 @@ async def process_qa_call(event: WebhookEvent, *, prepare_reference: bool = True
     transcript = event.transcript or ''
     turns = parse_speaker_turns(transcript)
     policies = await PolicyStore().list_rules()
-    judge_ran = any(rule.enabled and rule.kind == 'ai_judge' for rule in policies)
     reliability = await assess_policies(turns, policies)
+    ai_rule_ids = {rule.id for rule in policies if rule.enabled and rule.kind == 'ai_judge'}
+    judge_ran = bool(ai_rule_ids & set(reliability.checked_rule_ids))
     summary = ('Authorized real QA call. Original Bolna transcript and provider diagnostics; deterministic staging policy checks only. '
                'AI-judged policy rules were evaluated; their quotes are verified against the transcript. Independent transcription status is reported separately in STT quality. '
                'STT requires verified comparison evidence. Storage is ephemeral.') if judge_ran else (

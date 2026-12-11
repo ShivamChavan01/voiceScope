@@ -234,3 +234,45 @@ def test_operator_can_restore_cached_reference_without_triggering_paid_calls(qa,
     provider.transcribe.assert_not_awaited()
     body['saved_reference']['audio_sha256'] = 'b' * 64
     assert client.post(f'/api/v1/runs/{CALL}/stt-review/reference', headers=headers, json=body).status_code == 422
+
+
+def _ai_rule_and_fake_judge(monkeypatch, verdict_payload):
+    import asyncio
+    from core import staging_qa
+    from core.policy_assessment import assess_policies as real
+    from core.policy_store import PolicyStore
+    from core.reliability import PolicyRule
+    from llm_providers.base import CompletionResult
+
+    asyncio.run(PolicyStore().upsert_rule(PolicyRule(
+        id='ai-greeting', title='Greeting', kind='ai_judge', text='Agent must offer help.')))
+
+    async def call(**kwargs):
+        if verdict_payload is None:
+            raise RuntimeError('provider down')
+        return CompletionResult(content=verdict_payload, provider='fake', model='fake')
+
+    async def wrapped(turns, policies, **kwargs):
+        return await real(turns, policies, judge_call=call)
+    monkeypatch.setattr(staging_qa, 'assess_policies', wrapped)
+
+
+def test_qa_summary_mentions_ai_judge_when_ai_rules_enabled(qa, monkeypatch):
+    client, _ = qa
+    _ai_rule_and_fake_judge(monkeypatch, '{"verdict":"complied","citations":[]}')
+    assert client.post('/api/v1/webhooks/call-completed', headers={'X-Webhook-Key': SECRET}, json=payload()).status_code == 200
+    result = client.get('/api/v1/runs/' + CALL, headers={'X-API-Key': KEY}).json()['evaluation']
+    assert 'No LLM evaluator was called.' not in result['report']['executive_summary']
+    assert 'AI-judged policy rules were evaluated' in result['report']['executive_summary']
+    assert result['policy_scope'].endswith('AI-judged rules: quotes verified against the transcript.')
+    assert 'ai-greeting' in result['reliability']['checked_rule_ids']
+
+
+def test_qa_summary_unchanged_when_ai_rule_not_actually_checked(qa, monkeypatch):
+    client, _ = qa
+    _ai_rule_and_fake_judge(monkeypatch, None)
+    assert client.post('/api/v1/webhooks/call-completed', headers={'X-Webhook-Key': SECRET}, json=payload()).status_code == 200
+    result = client.get('/api/v1/runs/' + CALL, headers={'X-API-Key': KEY}).json()['evaluation']
+    assert 'No LLM evaluator was called.' in result['report']['executive_summary']
+    assert 'AI-judged' not in result['policy_scope']
+    assert any('was not checked' in item for item in result['reliability']['limitations'])
