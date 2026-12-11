@@ -20,13 +20,13 @@ async def seeded(monkeypatch, tmp_path):
     monkeypatch.setattr(middleware.rate_limit, 'RATE_LIMIT', 10000)
     store = MonitoringStore()
     monkeypatch.setattr(api.routes, 'get_monitoring_store', lambda: store)
-    for sample in staging_scenarios():
+    for sample in await staging_scenarios():
         await store.log_run(sample)
     return store, TestClient(app)
 
 
-@pytest.mark.parametrize('assessment,expected', [('policy_matches', 2), ('no_matches', 1),
-    ('not_assessed', 3), ('needs_review', 0), ('insufficient_evidence', 0)])
+@pytest.mark.parametrize('assessment,expected', [('policy_matches', 3), ('no_matches', 1),
+    ('not_assessed', 3), ('needs_review', 1), ('insufficient_evidence', 0)])
 async def test_canonical_assessment_filters_are_independent_of_processing(seeded, assessment, expected):
     store, client = seeded
     response = client.get('/api/v1/runs', params={'assessment': assessment, 'status': 'completed'}, headers={'X-API-Key': 'ux-test'})
@@ -34,7 +34,7 @@ async def test_canonical_assessment_filters_are_independent_of_processing(seeded
     assert response.json()['total'] == expected
     assert len(response.json()['runs']) == expected
     assert all(row['status'] == 'completed' for row in response.json()['runs'])
-    assert (await store.get_run_summary())['total_calls'] == 6
+    assert (await store.get_run_summary())['total_calls'] == 8
 
 
 @pytest.mark.parametrize('search,count', [('refund', 1), ('nothing matches 雪', 0), ('demo-staging-escalation', 1)])
@@ -47,14 +47,14 @@ async def test_assessment_search_and_pagination_use_the_same_result_set(seeded, 
 
 async def test_filtering_precedes_pagination_and_preserves_actual_processing(seeded):
     store, client = seeded
-    sample = staging_scenarios()[1]
+    sample = (await staging_scenarios())[1]
     sample['status'] = 'partial'
     await store.log_run(sample)
     response = client.get('/api/v1/runs?assessment=policy_matches&status=partial', headers={'X-API-Key': 'ux-test'})
     assert response.json()['total'] == 1
     assert response.json()['runs'][0]['run_id'] == sample['run_id']
     response = client.get('/api/v1/runs?assessment=policy_matches&limit=1&offset=1', headers={'X-API-Key': 'ux-test'})
-    assert response.json()['total'] == 2
+    assert response.json()['total'] == 3
     assert len(response.json()['runs']) == 1
     response = client.get('/api/v1/runs?assessment=not_assessed&offset=999', headers={'X-API-Key': 'ux-test'})
     assert response.json()['total'] == 3
@@ -71,15 +71,16 @@ async def test_existing_summary_counts_are_real_only_and_reconcile(seeded):
     store, _ = seeded
     summary = await store.get_run_summary()
     rows = (await store.get_runs(limit=200))['runs']
-    assert summary['total_calls'] == summary['demo_calls'] + summary['real_calls'] == len(rows) == 6
+    assert summary['total_calls'] == summary['demo_calls'] + summary['real_calls'] == len(rows) == 8
     assert summary['legacy_calls'] == summary['confirmed_policy_calls'] == summary['evaluated_policy_calls'] == 0
     assert sum(row['reliability_summary'] is None for row in rows) == 3
-    for sample in staging_scenarios():
+    for sample in await staging_scenarios():
         sample['run_id'] = sample['run_id'].replace('demo-staging-', 'real-')
         await store.log_run(sample)
     summary = await store.get_run_summary()
-    assert summary['real_calls'] == summary['demo_calls'] == 6
-    assert summary['total_calls'] == 12
+    assert summary['real_calls'] == 6
+    assert summary['demo_calls'] == 8
+    assert summary['total_calls'] == 14
     assert summary['legacy_calls'] == 3
     assert summary['confirmed_policy_calls'] == 2
     assert summary['evaluated_policy_calls'] == 3
@@ -87,19 +88,20 @@ async def test_existing_summary_counts_are_real_only_and_reconcile(seeded):
 
 async def test_empty_and_real_only_data_keep_the_same_scopes(seeded):
     store, _ = seeded
-    for sample in staging_scenarios():
+    for sample in await staging_scenarios():
         await store.delete_run(sample['run_id'])
     summary = await store.get_run_summary()
     assert summary['total_calls'] == summary['real_calls'] == summary['legacy_calls'] == 0
     assert (await store.get_runs(assessment='not_assessed'))['total'] == 0
-    for sample in staging_scenarios():
+    for sample in await staging_scenarios():
         sample['run_id'] = sample['run_id'].replace('demo-staging-', 'real-')
         await store.log_run(sample)
     summary = await store.get_run_summary()
-    assert summary['total_calls'] == summary['real_calls'] == 6
-    assert summary['demo_calls'] == 0
+    assert summary['total_calls'] == 8
+    assert summary['real_calls'] == 6
+    assert summary['demo_calls'] == 2
     assert summary['legacy_calls'] == 3
-    assert (await store.get_runs(assessment='policy_matches'))['total'] == 2
+    assert (await store.get_runs(assessment='policy_matches'))['total'] == 3
 
 
 async def test_malformed_or_insufficient_reports_cannot_become_no_matches(seeded):
@@ -111,7 +113,7 @@ async def test_malformed_or_insufficient_reports_cannot_become_no_matches(seeded
     await store.log_run({'run_id': 'unverified', 'reliability': report.model_dump()})
     assert (await store.get_runs(assessment='not_assessed'))['total'] == 4
     assert (await store.get_runs(assessment='insufficient_evidence'))['total'] == 1
-    assert (await store.get_runs(assessment='needs_review'))['total'] == 1
+    assert (await store.get_runs(assessment='needs_review'))['total'] == 2
     clear = await store.get_runs(assessment='no_matches')
     assert clear['total'] == 1
     assert clear['runs'][0]['reliability_summary']['checked_rule_count'] == 2
@@ -122,7 +124,7 @@ async def test_assessment_count_and_offset_cover_rows_beyond_the_first_batch(see
     for n in range(201):
         await store.log_run({'run_id': f'old-{n}', 'status': 'completed'})
     result = await store.get_runs(limit=1, offset=1, assessment='policy_matches')
-    assert result['total'] == 2
+    assert result['total'] == 3
     assert len(result['runs']) == 1
     assert (await store.get_runs(limit=2, offset=200, assessment='not_assessed'))['total'] == 204
 
@@ -135,7 +137,7 @@ async def test_postgres_path_reuses_the_validated_summary_filter(seeded, monkeyp
     method = AsyncMock(return_value={'runs': rows, 'total': 6, 'limit': 200, 'offset': 0})
     monkeypatch.setattr(store, '_get_runs_pg', method)
     result = await store.get_runs(limit=1, search='demo-staging', status='completed', assessment='policy_matches')
-    assert result['total'] == 2
+    assert result['total'] == 3
     assert len(result['runs']) == 1
     method.assert_awaited_once_with(pool, 200, 0, 'demo-staging', 'completed')
 

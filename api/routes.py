@@ -279,7 +279,7 @@ async def seed_reliability_demo():
     from core.reliability_demo import demo_scenarios
     from core.speech_diagnostics import SpeechDiagnostics
 
-    scenarios = demo_scenarios()
+    scenarios = await demo_scenarios()
     for result in scenarios:
         result.setdefault("speech_diagnostics", SpeechDiagnostics(
             limitations=["Synthetic transcript scenario; speech timings were not measured."]

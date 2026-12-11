@@ -10,9 +10,11 @@
 
 **50–60 seconds — No matches:** Open the compliant synthetic conversation. “No matches means neither of these two supported checks matched. It does not certify the whole call.”
 
-**60–75 seconds — Real call:** Open the real Bolna STT-only call, then STT quality. “This is the original Bolna recording and a separate Deepgram pass with real timestamps. This call has no Bolna turn timestamps or confirmed reference speaker roles, so an aligned quality rate remains unavailable.”
+**60–75 seconds — Custom policies:** Open the recording-disclosure example to show a template rule's needs-review absence finding. Then open the identity example: “This confirmed finding uses a grounded quote, and its AI verdict is a recorded example rather than a live model result.”
 
-**75–90 seconds — Engineering proof:** Open the uploaded call with evaluator warnings, then Evaluation checks. “The generated summary is labeled as AI-generated. These checks flag unsupported statements in the analysis for review; they are not confirmed violations by the call agent.”
+**75–90 seconds — Real call:** Open the real Bolna STT-only call, then STT quality. “This is the original Bolna recording and a separate Deepgram pass with real timestamps. This call has no Bolna turn timestamps or confirmed reference speaker roles, so an aligned quality rate remains unavailable.”
+
+**90–105 seconds — Engineering proof:** Open the uploaded call with evaluator warnings, then Evaluation checks. “The generated summary is labeled as AI-generated. These checks flag unsupported statements in the analysis for review; they are not confirmed violations by the call agent.”
 
 ## Rehearsal
 

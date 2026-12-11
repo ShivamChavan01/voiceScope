@@ -101,12 +101,12 @@ def test_demo_is_idempotent_and_does_not_activate_policies():
     client = TestClient(app)
     response = client.post('/api/v1/demo/reliability', headers=HEADERS)
     assert response.status_code == 200
-    assert response.json()['seeded'] == 3
+    assert response.json()['seeded'] == 5
     again = client.post('/api/v1/demo/reliability', headers=HEADERS)
     assert again.json()['run_ids'] == response.json()['run_ids']
     assert client.get('/api/v1/policies/rules', headers=HEADERS).json() == []
     rows = client.get('/api/v1/runs', headers=HEADERS).json()
-    assert rows['total'] == 3
+    assert rows['total'] == 5
     assert all(row['reliability_summary'] is not None for row in rows['runs'])
     for row in rows['runs']:
         result = client.get('/api/v1/runs/' + row['run_id'], headers=HEADERS).json()

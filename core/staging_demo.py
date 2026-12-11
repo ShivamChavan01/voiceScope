@@ -17,9 +17,9 @@ from storage.monitoring import MonitoringStore
 from storage.stt_reviews import STTReviewStore
 
 
-def staging_scenarios() -> list[dict]:
-    samples = copy.deepcopy(demo_scenarios())
-    for sample, name in zip(samples, ['compliant', 'policy', 'escalation']):
+async def staging_scenarios() -> list[dict]:
+    samples = copy.deepcopy(await demo_scenarios())
+    for sample, name in zip(samples[:3], ['compliant', 'policy', 'escalation']):
         sample['run_id'] = 'demo-staging-' + name
         sample['analysis']['intent'] = 'Synthetic demo · ' + sample['analysis']['intent']
     template = samples[0]
@@ -102,7 +102,7 @@ async def seed_staging_demo() -> dict:
             if len(page['runs']) < 200:
                 break
             offset += 200
-    samples = staging_scenarios()
+    samples = await staging_scenarios()
     for sample in samples:
         artifact = None
         if sample['run_id'] in ('demo-staging-stt', 'demo-staging-not-scored'):
