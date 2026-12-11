@@ -1,6 +1,7 @@
 """Explicit company policy rules. Bundled sample policies never activate real checks."""
 
 import os
+import json
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -25,6 +26,11 @@ class PolicyStore:
                 enabled INTEGER NOT NULL,
                 version TEXT NOT NULL
             )''')
+            columns = {row['name'] for row in conn.execute('PRAGMA table_info(policy_rules)').fetchall()}
+            if 'config' not in columns:
+                conn.execute("ALTER TABLE policy_rules ADD COLUMN config TEXT NOT NULL DEFAULT '{}'")
+            if 'severity' not in columns:
+                conn.execute("ALTER TABLE policy_rules ADD COLUMN severity TEXT NOT NULL DEFAULT 'high'")
 
     @contextmanager
     def _connect(self):
@@ -39,16 +45,18 @@ class PolicyStore:
 
     async def list_rules(self) -> list[PolicyRule]:
         with self._connect() as conn:
-            rows = conn.execute('SELECT id, title, kind, text, enabled, version FROM policy_rules ORDER BY id').fetchall()
-        return [PolicyRule(**{**dict(row), 'enabled': bool(row['enabled'])}) for row in rows]
+            rows = conn.execute('SELECT id, title, kind, text, enabled, version, config, severity FROM policy_rules ORDER BY id').fetchall()
+        return [PolicyRule(**{**dict(row), 'enabled': bool(row['enabled']), 'config': json.loads(row['config'])}) for row in rows]
 
     async def upsert_rule(self, rule: PolicyRule) -> PolicyRule:
         with self._connect() as conn:
-            conn.execute('''INSERT INTO policy_rules (id, title, kind, text, enabled, version)
-                VALUES (?, ?, ?, ?, ?, ?)
+            conn.execute('''INSERT INTO policy_rules (id, title, kind, text, enabled, version, config, severity)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET title=excluded.title, kind=excluded.kind,
-                    text=excluded.text, enabled=excluded.enabled, version=excluded.version''',
-                (rule.id, rule.title, rule.kind, rule.text, int(rule.enabled), rule.version),
+                    text=excluded.text, enabled=excluded.enabled, version=excluded.version,
+                    config=excluded.config, severity=excluded.severity''',
+                (rule.id, rule.title, rule.kind, rule.text, int(rule.enabled), rule.version,
+                 json.dumps(rule.config, ensure_ascii=False, separators=(',', ':')), rule.severity),
             )
         return rule
 

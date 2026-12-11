@@ -67,3 +67,29 @@ async def test_invalid_persisted_policy_fails_instead_of_activating(tmp_path):
         conn.execute("UPDATE policy_rules SET text='Refunds are easy.'")
     with pytest.raises(ValidationError):
         await store.list_rules()
+
+
+async def test_old_schema_db_migrates(tmp_path):
+    path = tmp_path / 'old.db'
+    legacy = policy()
+    with sqlite3.connect(path) as conn:
+        conn.execute('''CREATE TABLE policy_rules (
+            id TEXT PRIMARY KEY, title TEXT NOT NULL, kind TEXT NOT NULL,
+            text TEXT NOT NULL, enabled INTEGER NOT NULL, version TEXT NOT NULL
+        )''')
+        conn.execute('INSERT INTO policy_rules VALUES (?, ?, ?, ?, ?, ?)', (
+            legacy.id, legacy.title, legacy.kind, legacy.text, 1, legacy.version,
+        ))
+    rows = await PolicyStore(str(path)).list_rules()
+    assert rows == [legacy]
+    assert rows[0].version == legacy.version
+
+
+async def test_roundtrip_config_and_severity(tmp_path):
+    path = str(tmp_path / 'rules.db')
+    rule = PolicyRule(
+        id='greeting', title='Required greeting', kind='must_say',
+        text='Agents must say hello.', config={'phrases': ['hello']}, severity='medium',
+    )
+    await PolicyStore(path).upsert_rule(rule)
+    assert await PolicyStore(path).list_rules() == [rule]

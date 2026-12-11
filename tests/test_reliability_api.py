@@ -54,6 +54,49 @@ def test_invalid_policy_is_rejected(changes):
     assert response.status_code == 422
 
 
+def test_save_must_say():
+    response = TestClient(app).post('/api/v1/policies/rules', headers=HEADERS, json={
+        'id': 'greeting', 'title': 'Required greeting', 'kind': 'must_say',
+        'text': 'Agents must say hello.', 'config': {'phrases': ['hello']}, 'severity': 'medium',
+    })
+    assert response.status_code == 200
+    assert response.json()['config'] == {'phrases': ['hello'], 'within_agent_turns': None}
+    assert response.json()['severity'] == 'medium'
+
+
+def test_save_rule_duplicate_phrases_422():
+    response = TestClient(app).post('/api/v1/policies/rules', headers=HEADERS, json={
+        'id': 'greeting', 'title': 'Required greeting', 'kind': 'must_say',
+        'text': 'Agents must say hello.', 'config': {'phrases': ['hello', 'HELLO']},
+    })
+    assert response.status_code == 422
+    assert isinstance(response.json()['detail'], str)
+    assert 'unique' in response.json()['detail'].lower()
+
+
+def test_eleventh_ai_rule_422():
+    client = TestClient(app)
+    base = {'title': 'Review this policy', 'kind': 'ai_judge', 'text': 'Review the interaction.'}
+    for index in range(10):
+        response = client.post('/api/v1/policies/rules', headers=HEADERS, json={**base, 'id': f'ai-{index}'})
+        assert response.status_code == 200
+    edited = client.post('/api/v1/policies/rules', headers=HEADERS, json={
+        **base, 'id': 'ai-0', 'title': 'Updated review rule',
+    })
+    assert edited.status_code == 200
+    response = client.post('/api/v1/policies/rules', headers=HEADERS, json={**base, 'id': 'ai-10'})
+    assert response.status_code == 422
+    assert response.json()['detail'] == 'At most 10 AI-judged rules can be enabled'
+
+
+def test_legacy_save_message_unchanged():
+    response = TestClient(app).post('/api/v1/policies/rules', headers=HEADERS, json={
+        **RULE, 'text': 'Refunds are allowed.',
+    })
+    assert response.status_code == 422
+    assert response.json()['detail'] == 'Policy text must explicitly express the selected supported rule'
+
+
 def test_demo_is_idempotent_and_does_not_activate_policies():
     client = TestClient(app)
     response = client.post('/api/v1/demo/reliability', headers=HEADERS)

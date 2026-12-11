@@ -20,6 +20,7 @@ from core.demo_seed import reset_demo_runs, seed_demo_runs
 from core.extractions import ExtractionField, ExtractionSchema, ExtractionStore
 from core.knowledge_store import KnowledgeStore
 from core.pipeline import VoiceScopePipeline
+from core.reliability import PolicyKind
 from core.stt_recording import download_recording
 from core.qa import QACohort, QAStore, ResolutionCriterion
 from core.test_harness import TestHarness
@@ -220,9 +221,11 @@ async def demo_reset():
 class PolicyRuleRequest(BaseModel):
     id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,80}$")
     title: str = Field(min_length=1, max_length=200)
-    kind: Literal["no_same_day_refund_guarantee", "honor_escalation_request"]
+    kind: PolicyKind
     text: str = Field(min_length=1, max_length=5000)
     enabled: bool = Field(default=True, strict=True)
+    config: dict = Field(default_factory=dict)
+    severity: Literal['high', 'medium'] = 'high'
 
 
 @router.get("/policies/rules")
@@ -236,13 +239,25 @@ async def list_policy_rules():
 async def save_policy_rule(req: PolicyRuleRequest):
     from pydantic import ValidationError
     from core.policy_store import PolicyStore
-    from core.reliability import PolicyRule
+    from core.reliability import LEGACY_KINDS, PolicyRule
+    from core.policy_judge import MAX_AI_RULES
 
     try:
         rule = PolicyRule(**req.model_dump())
-    except ValidationError:
-        raise HTTPException(status_code=422, detail="Policy text must explicitly express the selected supported rule")
-    saved = await PolicyStore().upsert_rule(rule)
+    except ValidationError as exc:
+        if req.kind in LEGACY_KINDS:
+            detail = "Policy text must explicitly express the selected supported rule"
+        else:
+            detail = '; '.join(error['msg'] for error in exc.errors())
+        raise HTTPException(status_code=422, detail=detail)
+    store = PolicyStore()
+    if rule.kind == 'ai_judge' and rule.enabled:
+        existing = await store.list_rules()
+        count = sum(existing_rule.enabled and existing_rule.kind == 'ai_judge' and existing_rule.id != rule.id
+                    for existing_rule in existing)
+        if count + 1 > MAX_AI_RULES:
+            raise HTTPException(status_code=422, detail='At most 10 AI-judged rules can be enabled')
+    saved = await store.upsert_rule(rule)
     return saved.model_dump()
 
 
