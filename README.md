@@ -110,7 +110,13 @@ For the evidence review demo, select **Explore 3 synthetic scenarios** on Overvi
 
 In staging, the route delegates to `seed_staging_demo()` and seeds the full eight-call staging set. Findings use fictional policies and attributed transcripts; seeding is idempotent and does not activate company policies. Synthetic rows have no fabricated timings, payment results, cost, or quality score and are excluded from real-call counters. The CLI above retains the older heuristic fixtures.
 
-Configure actual company rules in **Settings → Policies** before evaluating real calls. Two bounded rule types are supported: no same-day refund guarantees and honoring explicit escalation requests. Policy configuration uses English templates; transcript checks cover bounded English wording and a limited romanized Hindi refund-guarantee construction. Reference knowledge does not activate these rules. Each assessment stores the applied policy version and exact transcript quotes. A refund-completion statement without an action result is an **unverified claim**. See [reliability contracts and setup](docs/reliability.md).
+Configure company rules in **Settings → Policies** before evaluating real calls. In addition to the two legacy rules (no same-day refund guarantees and honoring explicit escalation requests), you can define deterministic `must_say`, `must_not_say`, and `if_then` phrase rules, or an `ai_judge` rule written in plain English. Template rules match normalized phrases; they do not detect paraphrases. AI findings include quotes checked against the cited transcript turns. Only a finding whose every evidence turn has a transcript-labeled agent/customer role can be confirmed; inferred roles need review. See [custom policies and judge grounding](docs/custom-policies.md) for rule behavior, outcomes, benchmark results, and review badges. Each assessment stores the applied policy version and exact transcript quotes. A refund-completion statement without an action result is an **unverified claim**. See [reliability contracts and setup](docs/reliability.md).
+
+### Engineering decisions
+
+| Concern | Decision |
+| --- | --- |
+| An AI judge can cite words nobody said | Verify every quote against its cited transcript turn. A violation with a missing or invalid quote becomes an unverified claim for review, never a confirmed violation. See [grounding behavior](docs/custom-policies.md#ai-judge-and-grounding). |
 
 ## Post-call STT quality
 
