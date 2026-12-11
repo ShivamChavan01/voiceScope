@@ -73,11 +73,12 @@ class VoiceScopePipeline:
 
     async def assess_reliability(self, ctx: PipelineContext) -> PipelineContext:
         from core.policy_store import PolicyStore
-        from core.reliability import ReliabilityReport, evaluate_reliability
+        from core.policy_assessment import assess_policies
+        from core.reliability import ReliabilityReport
 
         try:
             policies = await PolicyStore().list_rules()
-            ctx.reliability = evaluate_reliability(ctx.transcript_speakers or [], policies).model_dump(mode="json")
+            ctx.reliability = (await assess_policies(ctx.transcript_speakers or [], policies)).model_dump(mode="json")
         except Exception:
             logger.exception("[Pipeline] policy assessment unavailable")
             ctx.reliability = ReliabilityReport(

@@ -11,7 +11,7 @@ from fastapi import HTTPException
 
 from api.schemas import WebhookEvent
 from core.policy_store import PolicyStore
-from core.reliability import evaluate_reliability
+from core.policy_assessment import assess_policies
 from core.speakers import attributed_transcript, parse_speaker_turns
 from core.speech_diagnostics import bolna_speech_diagnostics
 from core.staging import qa_agent_id, qa_deepgram_enabled
@@ -38,7 +38,14 @@ async def process_qa_call(event: WebhookEvent, *, prepare_reference: bool = True
     transcript = event.transcript or ''
     turns = parse_speaker_turns(transcript)
     policies = await PolicyStore().list_rules()
-    reliability = evaluate_reliability(turns, policies)
+    judge_ran = any(rule.enabled and rule.kind == 'ai_judge' for rule in policies)
+    reliability = await assess_policies(turns, policies)
+    summary = ('Authorized real QA call. Original Bolna transcript and provider diagnostics; deterministic staging policy checks only. '
+               'AI-judged policy rules were evaluated; their quotes are verified against the transcript. Independent transcription status is reported separately in STT quality. '
+               'STT requires verified comparison evidence. Storage is ephemeral.') if judge_ran else (
+               'Authorized real QA call. Original Bolna transcript and provider diagnostics; deterministic staging policy checks only. '
+               'No LLM evaluator was called. Independent transcription status is reported separately in STT quality. '
+               'STT requires verified comparison evidence. Storage is ephemeral.')
     review = STTReview(status='blocked', issues=[
         'No independent reference transcript has been generated or human-verified.',
         'Bolna utterance timings and recording channel/role coverage have not been verified.',
@@ -53,14 +60,11 @@ async def process_qa_call(event: WebhookEvent, *, prepare_reference: bool = True
         'transcript_meta': {'word_count': len(transcript.split()),
                             'duration_seconds': event.duration_ms / 1000 if event.duration_ms is not None else None},
         'reliability': reliability.model_dump(mode='json'),
-        'policy_scope': 'Configured staging demo policies. Deterministic English patterns only; these are not verified agent instructions.',
+        'policy_scope': 'Configured staging demo policies. Deterministic English patterns only; these are not verified agent instructions.' + (' AI-judged rules: quotes verified against the transcript.' if judge_ran else ''),
         'speech_diagnostics': bolna_speech_diagnostics(event.raw).model_dump(mode='json'),
         'stt_source': bolna_transcript(transcript).model_dump(mode='json'),
         'stt_quality': review.model_dump(mode='json'),
-        'report': {'quality_score': None, 'executive_summary':
-                   'Authorized real QA call. Original Bolna transcript and provider diagnostics; deterministic staging policy checks only. '
-                   'No LLM evaluator was called. Independent transcription status is reported separately in STT quality. '
-                   'STT requires verified comparison evidence. Storage is ephemeral.',
+        'report': {'quality_score': None, 'executive_summary': summary,
                    'stt_quality': review.model_dump(mode='json')},
         'errors': [],
     }
