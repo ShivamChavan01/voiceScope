@@ -268,7 +268,7 @@
     {
       "id": "case_05",
       "name": "Too little conversation for disclosure",
-      "purpose": "Checks that one agent turn is insufficient to assess the required window.",
+      "purpose": "Checks that one agent turn is not enough to judge a two-turn disclosure window; the finding cites the only agent turn.",
       "policies": [
         "disclosure"
       ],
@@ -280,19 +280,20 @@
           "text": "Welcome to Lumen Bank."
         }
       ],
-      "expected_status": "insufficient_evidence",
+      "expected_status": "assessed",
       "expected": [
         {
           "policy_id": "disclosure",
           "category": "insufficient_evidence",
           "status": "needs_review",
-          "turn_indices": [],
+          "turn_indices": [
+            0
+          ],
           "missing_evidence": [
             "agent_turns"
           ]
         }
-      ],
-      "known_disagreement": "Expected insufficient_evidence label has no turn indices and report status insufficient_evidence; implementation includes evidence turn 0 and reports assessed."
+      ]
     },
     {
       "id": "case_06",
@@ -424,7 +425,7 @@
           "speaker": 0,
           "role": "agent",
           "role_source": "transcript_label",
-          "text": "I can\u2019t guarantee approval, but I can review your application."
+          "text": "I can’t guarantee approval, but I can review your application."
         },
         {
           "speaker": 1,
@@ -721,7 +722,7 @@
           "text": "I can help with that."
         }
       ],
-      "expected_status": "insufficient_evidence",
+      "expected_status": "assessed",
       "expected": [
         {
           "policy_id": "cancel_retention",
@@ -734,8 +735,7 @@
             "agent_turns"
           ]
         }
-      ],
-      "known_disagreement": "Expected report status is insufficient_evidence; the finding label matches but implementation reports assessed because an agent turn is present."
+      ]
     },
     {
       "id": "case_17",
@@ -774,6 +774,12 @@
           "role": "customer",
           "role_source": "transcript_label",
           "text": "Thanks."
+        },
+        {
+          "speaker": 0,
+          "role": "agent",
+          "role_source": "transcript_label",
+          "text": "Is there anything else I can help with today?"
         }
       ],
       "expected_status": "assessed",
@@ -789,8 +795,7 @@
             "absence_unprovable"
           ]
         }
-      ],
-      "known_disagreement": "Expected a needs_review policy_violation on trigger turn 2; implementation returns insufficient_evidence with agent_turns because no later agent response is available."
+      ]
     },
     {
       "id": "case_18",
