@@ -47,7 +47,6 @@ class CustomCase(BaseModel):
     expected_verdict: dict[str, Literal['violated', 'complied', 'not_applicable', 'unclear']] = Field(default_factory=dict)
     judge_responses: dict[str, str] = Field(default_factory=dict)
     fabricated: bool = False
-    known_disagreement: str | None = None
 
 
 class Dataset(BaseModel):
@@ -91,7 +90,6 @@ class CustomCaseResult(BaseModel):
     verdicts: dict[str, str]
     fabricated: bool = False
     fabricated_caught: bool = False
-    known_disagreement: str | None = None
 
 
 class CustomBenchmarkResult(BaseModel):
@@ -141,8 +139,12 @@ async def run_custom_policy_benchmark(path: str | Path | None = None, *, live: b
         seen: dict[str, str] = {}
 
         async def judge_call(**kwargs):
-            policy = next((item for item in applied if item.kind == 'ai_judge' and f'Rule: {item.text}' in kwargs['prompt']), None)
-            policy_id = policy.id if policy else ''
+            prompt = kwargs['prompt']
+            header = prompt.splitlines()[0] if prompt.splitlines() else ''
+            matches = [item for item in applied if item.kind == 'ai_judge' and header == f'Evaluate this call against the policy rule. Rule: {item.text}']
+            if len(matches) != 1:
+                raise ValueError(f'Expected exactly one AI rule matching prompt header; found {len(matches)}')
+            policy_id = matches[0].id
             if live:
                 completion = await ProviderRegistry.call(**kwargs)
             else:
@@ -165,33 +167,39 @@ async def run_custom_policy_benchmark(path: str | Path | None = None, *, live: b
         parsed_responses = {policy_id: _parse_response(raw) for policy_id, raw in seen.items()}
         verdicts = {policy_id: payload.get('verdict', 'invalid') for policy_id, payload in parsed_responses.items()}
         for policy_id, expected_verdict in case.expected_verdict.items():
-            if policy_id in parsed_responses:
-                verdict_total += 1
-                verdict_correct += verdicts[policy_id] == expected_verdict
+            verdict_total += 1
+            verdict_correct += verdicts.get(policy_id, 'invalid') == expected_verdict
 
         for policy_id in ai_ids:
             prediction = any(label.policy_id == policy_id and label.category == 'policy_violation' for label in actual)
-            truth = any(label.policy_id == policy_id and label.category == 'policy_violation' for label in expected)
+            truth = (case.expected_verdict.get(policy_id) == 'violated' if live else
+                     any(label.policy_id == policy_id and label.category == 'policy_violation' for label in expected))
             true_positive += int(prediction and truth)
             false_positive += int(prediction and not truth)
             false_negative += int(truth and not prediction)
 
-        rejected = any(finding.policy_id in ai_ids and finding.judge and finding.judge.rejected_quotes
-                       for finding in report.findings)
-        confirmed = any(finding.policy_id in ai_ids and finding.category == 'policy_violation'
-                        and finding.status == 'confirmed' for finding in report.findings)
-        caught = bool(rejected and not confirmed)
+        rule_caught = {}
         if live:
-            fabricated_cases += int(rejected)
-            fabricated_caught += int(rejected and caught)
+            for policy_id in ai_ids:
+                rejected = any(f.policy_id == policy_id and f.judge and f.judge.rejected_quotes for f in report.findings)
+                confirmed = any(f.policy_id == policy_id and f.category == 'policy_violation' and f.status == 'confirmed' for f in report.findings)
+                rule_caught[policy_id] = bool(rejected and not confirmed)
+                fabricated_cases += int(rejected)
+                fabricated_caught += int(rule_caught[policy_id])
         elif case.fabricated:
-            fabricated_cases += 1
-            fabricated_caught += int(caught)
+            for policy_id in ai_ids:
+                rejected = any(f.policy_id == policy_id and f.judge and f.judge.rejected_quotes for f in report.findings)
+                confirmed = any(f.policy_id == policy_id and f.category == 'policy_violation' and f.status == 'confirmed' for f in report.findings)
+                rule_caught[policy_id] = bool(rejected and not confirmed)
+            fabricated_rules = [policy_id for policy_id in ai_ids if policy_id in seen and
+                                any(f.policy_id == policy_id and f.judge and f.judge.rejected_quotes for f in report.findings)]
+            fabricated_cases += len(fabricated_rules)
+            fabricated_caught += sum(rule_caught.get(policy_id, False) for policy_id in fabricated_rules)
+        caught = any(rule_caught.values())
 
         result_cases.append(CustomCaseResult(
             id=case.id, name=case.name, passed=passed, expected=expected, actual=actual,
             verdicts=verdicts, fabricated=case.fabricated, fabricated_caught=caught,
-            known_disagreement=case.known_disagreement,
         ))
 
     precision = true_positive / (true_positive + false_positive) if true_positive + false_positive else 1.0
@@ -220,9 +228,8 @@ def main() -> None:
         f'violation_recall={result.violation_recall:.3f} '
         f'fabricated_caught={result.fabricated_caught}/{result.fabricated_cases}'
     )
-    for case in result.cases:
-        if case.known_disagreement:
-            print(f'known_disagreement={case.id}: {case.known_disagreement}')
+    if args.live:
+        print('AI cases are scored by metrics, not labels, in live mode.')
 
 
 if __name__ == '__main__':
