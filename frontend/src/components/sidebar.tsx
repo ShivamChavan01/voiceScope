@@ -16,10 +16,11 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <nav className="flex flex-col items-center border-r border-border bg-background py-3 gap-1">
+    <nav className="sidebar">
       {/* Logo */}
-      <div className="mb-4 grid h-7 w-7 place-items-center rounded-md bg-primary">
-        <div className="h-[10px] w-[10px] rounded-sm border-2 border-background" />
+      <div className="sidebar-brand">
+        <span className="sidebar-mark" aria-hidden="true">V</span>
+        <span className="sidebar-brand-name">VoiceScope</span>
       </div>
 
       {/* Nav buttons */}

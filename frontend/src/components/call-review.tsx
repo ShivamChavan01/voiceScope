@@ -80,6 +80,7 @@ export function FindingsPanel({ run, onEvidence }: { run: Run; onEvidence: (turn
             const judge = finding.judge ?? null;
             const rejectedQuotes = judge?.rejected_quotes ?? [];
             return <article className={`finding-card finding-card-${finding.status}`} key={finding.id}>
+              <h3>{finding.title}</h3>
               <div className="finding-meta">
                 <span className={`review-badge ${finding.status === 'confirmed' ? 'review-badge-confirmed' : 'review-badge-review'}`}>{categoryLabel(finding.category)}</span>
                 <span className="finding-certainty">{finding.status === 'confirmed' ? 'Confirmed rule match' : 'Needs review'}</span>
@@ -89,7 +90,6 @@ export function FindingsPanel({ run, onEvidence }: { run: Run; onEvidence: (turn
                 {method === 'ai_judge' && judge?.grounding !== 'failed' && !(judge?.grounding === 'verified' && finding.evidence.length > 0) && <span className="review-badge review-badge-template">AI-judged</span>}
                 <span className={`finding-severity severity-${finding.severity}`}>{finding.severity}</span>
               </div>
-              <h3>{finding.title}</h3>
               {method === 'ai_judge' && judge && <div className="finding-judge-model">{judge.provider} / {judge.model}</div>}
               {method === 'ai_judge'
                 ? <div className="finding-reasoning"><span className="review-eyebrow">Judge reasoning</span><p>{finding.explanation}</p></div>
@@ -97,7 +97,7 @@ export function FindingsPanel({ run, onEvidence }: { run: Run; onEvidence: (turn
               {method === 'ai_judge' && rejectedQuotes.length > 0 && <div className="finding-rejected-quotes"><span className="review-eyebrow">Quotes not found in transcript</span><ul>{rejectedQuotes.map((quote, index) => <li key={index}>{quote}</li>)}</ul></div>}
               <div className="finding-evidence">
                 <span className="review-eyebrow">Transcript evidence</span>
-                {finding.evidence.length === 0 ? <p>No attributable transcript excerpt is available.</p> : finding.evidence.map((item, index) => <div key={`${item.turn_index}-${index}`}><blockquote>{item.quote}</blockquote><button className="evidence-jump" onClick={() => onEvidence(item.turn_index)}>Turn {item.turn_index + 1} · {item.speaker_role}{item.role_source === 'model_inference' ? ' · inferred role' : ''}<ArrowUpRight size={13} /></button></div>)}
+                {finding.evidence.length === 0 ? <p>No attributable transcript excerpt is available.</p> : finding.evidence.map((item, index) => <div key={`${item.turn_index}-${index}`}><blockquote>{item.quote}</blockquote><button className={`evidence-jump${item.quote && run.transcript_speakers?.[item.turn_index]?.text.includes(item.quote) ? ' evidence-found' : ''}`} onClick={() => onEvidence(item.turn_index)}>Turn {item.turn_index + 1} · {item.speaker_role}{item.role_source === 'model_inference' ? ' · inferred role' : ''}<ArrowUpRight size={13} /></button></div>)}
               </div>
               {policy && <div className="finding-policy"><span className="review-eyebrow">Policy applied</span><strong>{policy.title}</strong><p>{policy.text}</p><span className="policy-version">Snapshot {policy.version.slice(0, 12)}</span></div>}
               {finding.missing_evidence.length > 0 && <div className="finding-missing"><Info size={15} aria-hidden="true" /><span>Missing evidence: {finding.missing_evidence.map(item => item.replaceAll('_', ' ')).join(', ')}. No external action outcome is inferred.</span></div>}

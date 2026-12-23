@@ -45,3 +45,15 @@ test('raw transcripts and missing transcripts do not invent speakers', () => {
   assert.match(render({ transcript_speakers: null }), /Transcript unavailable/);
   assert.doesNotMatch(render({ transcript_speakers: null }), /conversation-message/);
 });
+
+test('evidence quotes are highlighted only as exact substrings of their own turn', () => {
+  const run = { transcript_speakers: [
+    { speaker: 0, role: 'customer', text: 'Refund today please' },
+    { speaker: 1, role: 'agent', text: 'Your refund today is done.' },
+  ] };
+  const html = renderToStaticMarkup(createElement(TranscriptConversation, { run, highlightedTurn: null, quotes: [
+    { turn_index: 1, quote: 'refund today' }, { turn_index: 1, quote: 'today is done' }, { turn_index: 0, quote: 'never said' },
+  ] }));
+  assert.equal(html.replace(/<\/mark><mark[^>]*>/g, '').match(/<mark[^>]*>(.*?)<\/mark>/)[1], 'refund today is done');
+  assert.match(html, /<p>Refund today please<\/p>/);
+});

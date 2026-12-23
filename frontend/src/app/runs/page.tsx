@@ -12,11 +12,39 @@ import { TranscriptConversation } from '@/components/transcript-conversation';
 import { UploadProgress } from '@/components/upload-progress';
 import { getRuns, getRun, analyzeAudioStream, deleteRun, loadReviewDemo, type Run, type StreamEvent } from '@/lib/api';
 import { validScore } from '@/lib/evaluation';
-import { formatDuration, relativeTime } from '@/lib/reliability';
+import { formatDuration, readReliability, readSummary, relativeTime, reportSummary } from '@/lib/reliability';
 
 type Detail = { kind: 'closed' } | { kind: 'loading'; id: string } | { kind: 'error'; id: string; message: string } | { kind: 'ready'; run: Run };
 type Tab = 'findings' | 'transcript' | 'speech' | 'stt' | 'checks';
 const TABS: { key: Tab; label: string }[] = [{ key: 'findings', label: 'Findings' }, { key: 'transcript', label: 'Transcript' }, { key: 'speech', label: 'Speech diagnostics' }, { key: 'stt', label: 'STT quality' }, { key: 'checks', label: 'Evaluation checks' }];
+
+function ResultBadges({ run }: { run: Run }) {
+  const report = readReliability(run.evaluation?.reliability);
+  const summary = report ? reportSummary(report) : readSummary(run.reliability_summary);
+  if (!summary) return null;
+  const violations = summary.confirmed_policy_count;
+  const review = summary.review_count;
+  const passed = summary.status === 'assessed' && summary.finding_count === 0 ? summary.checked_rule_count : 0;
+  return <>
+    {violations > 0 && <span className="review-badge review-badge-confirmed">{violations} {violations === 1 ? 'violation' : 'violations'}</span>}
+    {review > 0 && <span className="review-badge review-badge-review">{review} {review === 1 ? 'needs' : 'need'} review</span>}
+    {passed > 0 && <span className="review-badge review-badge-no_matches">Passed {passed} {passed === 1 ? 'check' : 'checks'}</span>}
+  </>;
+}
+
+// Unavailable values are left out of the strip.
+function CallFacts({ run }: { run: Run }) {
+  const date = new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(run.created_at) ? run.created_at : `${run.created_at}Z`);
+  const source = run.evaluation?.source_call;
+  const report = readReliability(run.evaluation?.reliability);
+  const facts = [
+    ['Date', Number.isFinite(date.getTime()) ? date.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : null],
+    ['Duration', run.duration_seconds != null && run.duration_seconds >= 0 ? formatDuration(run.duration_seconds) : null],
+    ['Agent', [source?.agent_id, source?.platform].filter(Boolean).join(' · ')],
+    ['Rules checked', report?.policy_snapshots.length ? `${report.checked_rule_ids.length} of ${report.policy_snapshots.length}` : null],
+  ].filter(([, value]) => value);
+  return <dl className="call-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
+}
 
 export default function RunsPage() {
   const readOnly=useReadOnlyDemo();
@@ -192,10 +220,17 @@ export default function RunsPage() {
     <p className="calls-footer-note">Processing status describes analysis completion; policy assessment describes supported checks. Policy reviews cover configured checks. A call without findings is not a guarantee of compliance.</p>
     <div className={`drawer-overlay ${open ? 'open' : ''}`} onClick={close} />
     <div className={`drawer review-drawer ${open ? 'open' : ''}`} ref={drawerRef} role="dialog" aria-modal="true" aria-hidden={!open} inert={!open} aria-label={`Call detail: ${id.slice(0, 12)}`}>
-      <div className="drawer-header"><div className="review-drawer-title"><strong>{selected?.intent || 'Call review'}</strong><span>{selected ? `${formatDuration(selected.duration_seconds)} · ${relativeTime(selected.created_at)}` : 'Loading call…'}</span></div>{selected && <span className={`source-label ${selected.run_id.startsWith('demo-') ? 'source-synthetic' : ''}`}>{selected.run_id.startsWith('demo-') ? 'Synthetic' : 'Real input'}</span>}<button className="drawer-close" ref={closeRef} onClick={close} aria-label="Close drawer"><X size={18} /></button></div>
+      <div className="drawer-header">
+        <div className="call-head-top"><div className="call-breadcrumb">Calls › <span>{selected?.intent || 'Call review'}</span></div><button className="drawer-close" ref={closeRef} onClick={close} aria-label="Close drawer"><X size={18} /></button></div>
+        <div className="call-title-row"><strong className="call-title">{selected?.intent || 'Call review'}</strong>{selected ? <><ResultBadges run={selected} /><span className={`source-label ${selected.run_id.startsWith('demo-') ? 'source-synthetic' : ''}`}>{selected.run_id.startsWith('demo-') ? 'Synthetic' : 'Real input'}</span></> : detail.kind === 'loading' && <span className="call-breadcrumb">Loading call…</span>}</div>
+        {selected && <CallFacts run={selected} />}
+      </div>
       <div className="drawer-tabs" role="tablist" aria-label="Call inspection sections">{TABS.map(item => <button key={item.key} className={`drawer-tab ${tab === item.key ? 'active' : ''}`} role="tab" id={`call-tab-${item.key}`} aria-selected={tab === item.key} aria-controls={`drawer-panel-${item.key}`} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
       <div className="drawer-body">{detail.kind === 'loading' ? <div className="review-empty" role="status">Loading the full evaluation and transcript…</div> : detail.kind === 'error' ? <div className="review-error" role="alert"><strong>Call details are unavailable</strong><p>{detail.message}</p><button className="btn btn-ghost" onClick={() => { void openRun({run_id:detail.id}); }}>Retry</button></div> : selected && <div id={`drawer-panel-${tab}`} role="tabpanel" aria-labelledby={`call-tab-${tab}`}>
-        {tab === 'findings' && <><CallReport run={selected} onChecks={() => setTab('checks')} /><CallSummary run={selected} /><FindingsPanel run={selected} onEvidence={turn => { setHighlightedTurn(turn); setTab('transcript'); }} /></>}
+        {tab === 'findings' && <div className="call-findings-grid">
+          <div className="call-findings-column"><CallReport run={selected} onChecks={() => setTab('checks')} /><CallSummary run={selected} /><section className="call-card call-findings-card" aria-label="Findings"><div className="call-card-header"><h3>Findings</h3></div><FindingsPanel run={selected} onEvidence={turn => { setHighlightedTurn(turn); setTab('transcript'); }} /></section></div>
+          <section className="call-card" aria-label="Conversation"><div className="call-card-header"><h3>Conversation</h3><span>Original transcript</span></div><div className="call-card-body"><TranscriptConversation run={selected} highlightedTurn={null} quotes={readReliability(selected.evaluation?.reliability)?.findings.flatMap(finding => finding.evidence)} /></div></section>
+        </div>}
         {tab === 'stt' && <STTReviewPanel key={selected.run_id} runId={selected.run_id} />}
         {tab === 'transcript' && <div className="call-conversation"><CallRecording key={selected.run_id} run={selected} /><div className="review-section-heading"><h3>Conversation</h3><span>Original transcript</span></div><TranscriptConversation run={selected} highlightedTurn={highlightedTurn} registerTurn={(index, element) => { if (element) turnRefs.current.set(index, element); else turnRefs.current.delete(index); }} /></div>}
         {tab === 'speech' && <SpeechPanel run={selected} />}
