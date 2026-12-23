@@ -8,7 +8,7 @@ VoiceScope checks explicit transcript statements against configured company rule
 2. Open Settings → Policies. Add an actual company rule using one of the supported templates below. Rules are opt-in; bundled reference knowledge is model context only.
 3. Evaluate an attributed transcript or ingest a completed Bolna execution. Existing runs are not automatically re-evaluated when policies change.
 4. Open Runs → Findings. Inspect the quote, applied policy snapshot, severity, and explanation. Select the turn link to inspect its transcript context.
-5. For a credential-free demo, select **Explore 3 synthetic scenarios** on Overview. These use fictional policies attached only to their own evaluations.
+5. For a credential-free demo, select **Load sample calls** on Overview. These use fictional policies attached only to their own evaluations.
 
 | Supported check | Accepted template | Observed behavior required |
 | --- | --- | --- |

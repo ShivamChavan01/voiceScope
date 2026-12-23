@@ -103,7 +103,7 @@ Regression tests cover numeric support, invalid scores, incomplete model output,
 .venv/bin/python cli.py demo
 ```
 
-For the evidence review demo, select **Explore 3 synthetic scenarios** on Overview. The button keeps its current text; in local mode `/api/v1/demo/reliability` seeds five reliability scenarios: the compliant conversation, forbidden same-day refund promise, explicit supervisor-transfer refusal, and these two additional cases:
+For the evidence review demo, select **Load sample calls** on Overview. In local mode `/api/v1/demo/reliability` seeds five reliability scenarios: the compliant conversation, forbidden same-day refund promise, explicit supervisor-transfer refusal, and these two additional cases:
 
 - `demo-review-disclosure`: a recording-disclosure template rule with a needs-review absence finding.
 - `demo-review-ai-identity`: an AI-judged identity check with a recorded, quote-verified judge response.

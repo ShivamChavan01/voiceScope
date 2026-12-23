@@ -767,3 +767,25 @@ select.filter-input { appearance: none; background-image: url("data:image/svg+xm
 .finding-policy > strong { color: #1A1F36; font-size: 13px; }
 .finding-policy > p { line-height: 1.6; }
 .call-summary-confirmed, .call-summary-review { background: #FFFFFF; border-color: #E3E8EE; }
+
+/* Getting-started card (overview) */
+.start-card { border: 1px solid #E3E8EE; border-radius: 12px; background: #FFFFFF; padding: 22px 24px; margin-bottom: 24px; box-shadow: 0 1px 1px rgba(60,66,87,.04); }
+.start-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.start-head h2 { font-size: 17px; font-weight: 650; color: #1A1F36; }
+.start-head p { font-size: 13.5px; color: #697386; margin-top: 4px; max-width: 620px; }
+.start-steps { list-style: none; display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 14px; padding: 0; margin: 0; }
+.start-steps > li { display: flex; gap: 12px; padding: 14px; border-radius: 10px; background: #F7F9FC; min-width: 0; }
+.start-steps strong { display: block; font-size: 14px; color: #1A1F36; }
+.start-steps p { font-size: 13px; color: #697386; margin: 4px 0 8px; line-height: 1.5; }
+.start-steps code { font-family: var(--font-mono); font-size: 12px; background: #EEF0FF; color: #4338CA; padding: 1px 5px; border-radius: 4px; }
+.start-num { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: #4F46E5; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+.start-code { position: relative; background: #1A1F36; border-radius: 8px; padding: 12px 14px; }
+.start-code pre { margin: 0; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.7; color: #E3E8EE; white-space: pre; overflow-x: auto; padding: 22px 0 2px; }
+.start-code .copy-button { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,.08); color: #E3E8EE; border-color: rgba(255,255,255,.16); }
+@media (max-width: 1100px) { .start-steps { grid-template-columns: 1fr; } }
+
+/* Copy button + call ID chip */
+.copy-button { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #D5DBE1; background: #FFFFFF; color: #4F566B; border-radius: 6px; padding: 2px 7px; font-size: 12px; font-weight: 550; cursor: pointer; }
+.copy-button:hover { background: #F7F9FC; }
+.call-id-chip { display: inline-flex; align-items: center; gap: 6px; }
+.call-id-chip code { font-family: var(--font-mono); font-size: 11.5px; color: #697386; background: #F7F9FC; border: 1px solid #EEF1F5; border-radius: 5px; padding: 1px 6px; }
