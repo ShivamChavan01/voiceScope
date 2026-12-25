@@ -15,7 +15,7 @@
 - `demo-review-disclosure` shows a recording-disclosure template rule with a needs-review absence finding.
 - `demo-review-ai-identity` shows an AI-judged identity check with a recorded, quote-verified judge response.
 
-The local reliability demo has five scenarios; staging seeds the full eight-call set.
+The local reliability demo has five scenarios; staging seeds the full nine-call set.
 
 **75–90 seconds — Real call:** Open the real Bolna STT-only call, then STT quality. “This is the original Bolna recording and a separate Deepgram pass with real timestamps. This call has no Bolna turn timestamps or confirmed reference speaker roles, so an aligned quality rate remains unavailable.”
 

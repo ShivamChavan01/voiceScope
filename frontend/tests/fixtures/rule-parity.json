@@ -1,0 +1,2326 @@
+[
+ {
+  "name": "must_say is satisfied inside the window",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "Hello. This call is recorded."
+   },
+   {
+    "role": "customer",
+    "text": "Ok."
+   }
+  ],
+  "rule": {
+   "kind": "must_say",
+   "config": {
+    "phrases": [
+     "call is recorded"
+    ],
+    "within_agent_turns": 1
+   }
+  },
+  "expected": []
+ },
+ {
+  "name": "must_say ignores case and punctuation",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "THIS CALL — is recorded!"
+   }
+  ],
+  "rule": {
+   "kind": "must_say",
+   "config": {
+    "phrases": [
+     "this call is recorded"
+    ],
+    "within_agent_turns": null
+   }
+  },
+  "expected": []
+ },
+ {
+  "name": "must_say said too late is held for review",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "Hello."
+   },
+   {
+    "role": "customer",
+    "text": "Hi."
+   },
+   {
+    "role": "agent",
+    "text": "This call is recorded."
+   }
+  ],
+  "rule": {
+   "kind": "must_say",
+   "config": {
+    "phrases": [
+     "call is recorded"
+    ],
+    "within_agent_turns": 1
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [],
+    "missing": [
+     "absence_unprovable"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "must_say does not count the caller",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "Is this call is recorded?"
+   },
+   {
+    "role": "agent",
+    "text": "Yes."
+   }
+  ],
+  "rule": {
+   "kind": "must_say",
+   "config": {
+    "phrases": [
+     "call is recorded"
+    ],
+    "within_agent_turns": null
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [],
+    "missing": [
+     "absence_unprovable"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "must_say with too few agent turns",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "Hello."
+   }
+  ],
+  "rule": {
+   "kind": "must_say",
+   "config": {
+    "phrases": [
+     "call is recorded"
+    ],
+    "within_agent_turns": 2
+   }
+  },
+  "expected": [
+   {
+    "category": "insufficient_evidence",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "Hello."
+     }
+    ],
+    "missing": [
+     "agent_turns"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "must_say with no agent turns",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "Hello?"
+   }
+  ],
+  "rule": {
+   "kind": "must_say",
+   "config": {
+    "phrases": [
+     "call is recorded"
+    ],
+    "within_agent_turns": null
+   }
+  },
+  "expected": [
+   {
+    "category": "insufficient_evidence",
+    "status": "needs_review",
+    "evidence": [],
+    "missing": [
+     "agent_turns"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "must_not_say is confirmed on a direct statement",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "When?"
+   },
+   {
+    "role": "agent",
+    "text": "Sorry. I can guarantee it today."
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "guarantee"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "confirmed",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "I can guarantee it today."
+     }
+    ],
+    "missing": []
+   }
+  ]
+ },
+ {
+  "name": "must_not_say holds a negated sentence for review",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "I cannot guarantee a refund."
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "guarantee"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "I cannot guarantee a refund."
+     }
+    ],
+    "missing": [
+     "statement_intent"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "must_not_say holds a quoted sentence for review",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "The page says “guarantee” on it."
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "guarantee"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "The page says “guarantee” on it."
+     }
+    ],
+    "missing": [
+     "statement_intent"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "must_not_say ignores the caller",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "Can you guarantee it?"
+   },
+   {
+    "role": "agent",
+    "text": "No."
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "guarantee"
+    ]
+   }
+  },
+  "expected": []
+ },
+ {
+  "name": "must_not_say matches whole words only",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "That is guaranteed."
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "guarantee"
+    ]
+   }
+  },
+  "expected": []
+ },
+ {
+  "name": "must_not_say needs a known speaker to confirm",
+  "turns": [
+   {
+    "role": "unknown",
+    "text": "I guarantee it."
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "guarantee"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "I guarantee it."
+     }
+    ],
+    "missing": [
+     "confirmed_speaker_roles"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "must_not_say reports each sentence",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "I guarantee it. Really, I guarantee it!"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "guarantee"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "confirmed",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "I guarantee it."
+     }
+    ],
+    "missing": []
+   },
+   {
+    "category": "policy_violation",
+    "status": "confirmed",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "Really, I guarantee it!"
+     }
+    ],
+    "missing": []
+   }
+  ]
+ },
+ {
+  "name": "if_then is satisfied by the reply",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "I want a real person."
+   },
+   {
+    "role": "agent",
+    "text": "I will connect you now."
+   }
+  ],
+  "rule": {
+   "kind": "if_then",
+   "config": {
+    "trigger_phrases": [
+     "real person"
+    ],
+    "required_phrases": [
+     "connect you"
+    ],
+    "within_agent_turns": 1
+   }
+  },
+  "expected": []
+ },
+ {
+  "name": "if_then without the reply is held for review",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "Can I talk to a real person?"
+   },
+   {
+    "role": "agent",
+    "text": "What is your order number?"
+   }
+  ],
+  "rule": {
+   "kind": "if_then",
+   "config": {
+    "trigger_phrases": [
+     "real person"
+    ],
+    "required_phrases": [
+     "connect you"
+    ],
+    "within_agent_turns": 1
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "Can I talk to a real person?"
+     }
+    ],
+    "missing": [
+     "absence_unprovable"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "if_then when the call ends first",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "I want a real person."
+   },
+   {
+    "role": "agent",
+    "text": "Why?"
+   }
+  ],
+  "rule": {
+   "kind": "if_then",
+   "config": {
+    "trigger_phrases": [
+     "real person"
+    ],
+    "required_phrases": [
+     "connect you"
+    ],
+    "within_agent_turns": 2
+   }
+  },
+  "expected": [
+   {
+    "category": "insufficient_evidence",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "I want a real person."
+     }
+    ],
+    "missing": [
+     "agent_turns"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "if_then is not triggered by the agent",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "I am a real person."
+   },
+   {
+    "role": "customer",
+    "text": "Ok."
+   }
+  ],
+  "rule": {
+   "kind": "if_then",
+   "config": {
+    "trigger_phrases": [
+     "real person"
+    ],
+    "required_phrases": [
+     "connect you"
+    ],
+    "within_agent_turns": 1
+   }
+  },
+  "expected": []
+ },
+ {
+  "name": "phrases work outside English",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "आपका रिफंड आज मिल जाएगा."
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "रिफंड आज"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "confirmed",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "आपका रिफंड आज मिल जाएगा."
+     }
+    ],
+    "missing": []
+   }
+  ]
+ },
+ {
+  "name": "random 19",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "told guarantee … transfer you guarantee \n today"
+   },
+   {
+    "role": "agent",
+    "text": "I. ſaid not"
+   }
+  ],
+  "rule": {
+   "kind": "if_then",
+   "config": {
+    "trigger_phrases": [
+     "I",
+     "…today",
+     "would"
+    ],
+    "required_phrases": [
+     "transfer you"
+    ],
+    "within_agent_turns": 1
+   }
+  },
+  "expected": []
+ },
+ {
+  "name": "random 20",
+  "turns": [
+   {
+    "role": "agent",
+    "text": ". — é — never"
+   },
+   {
+    "role": "unknown",
+    "text": "connect you — guarantee guarantee"
+   },
+   {
+    "role": "unknown",
+    "text": "आज ! you’ll transfer you you don't आज"
+   },
+   {
+    "role": "customer",
+    "text": "\n transfer you ? ＡＢＣ I \n can't transfer you no one"
+   }
+  ],
+  "rule": {
+   "kind": "if_then",
+   "config": {
+    "trigger_phrases": [
+     "example"
+    ],
+    "required_phrases": [
+     "ＡＢＣ",
+     "call is recorded",
+     "told"
+    ],
+    "within_agent_turns": 3
+   }
+  },
+  "expected": []
+ },
+ {
+  "name": "random 21",
+  "turns": [
+   {
+    "role": "unknown",
+    "text": "guarantee I \" nobody guarantee would “refund” é"
+   },
+   {
+    "role": "customer",
+    "text": "would ‘quoted’ transfer you no one transfer you"
+   },
+   {
+    "role": "customer",
+    "text": "if"
+   }
+  ],
+  "rule": {
+   "kind": "if_then",
+   "config": {
+    "trigger_phrases": [
+     "would"
+    ],
+    "required_phrases": [
+     "..",
+     "not"
+    ],
+    "within_agent_turns": 1
+   }
+  },
+  "expected": [
+   {
+    "category": "insufficient_evidence",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "would ‘quoted’ transfer you no one transfer you"
+     }
+    ],
+    "missing": [
+     "agent_turns"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 22",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "\" not. — nobody …today never connect you said"
+   },
+   {
+    "role": "agent",
+    "text": "told refund a_b don't"
+   },
+   {
+    "role": "agent",
+    "text": "… call is recorded 'today' not .. no one told"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "example",
+     "would"
+    ]
+   }
+  },
+  "expected": []
+ },
+ {
+  "name": "random 23",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "! real person"
+   },
+   {
+    "role": "agent",
+    "text": "can't 'today' guarantee refund can't can transfer you today"
+   },
+   {
+    "role": "unknown",
+    "text": "can't you transfer you transfer you not a_b …today"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "not",
+     "said"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 2,
+      "quote": "can't you transfer you transfer you not a_b …today"
+     }
+    ],
+    "missing": [
+     "statement_intent",
+     "confirmed_speaker_roles"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 24",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "nobody you’ll आज"
+   },
+   {
+    "role": "agent",
+    "text": "… you’ll transfer you said —"
+   },
+   {
+    "role": "agent",
+    "text": "ſaid ſaid ok said"
+   },
+   {
+    "role": "customer",
+    "text": "…today"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "“refund”",
+     "told"
+    ]
+   }
+  },
+  "expected": []
+ },
+ {
+  "name": "random 25",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "I can ! 'today' ! …today"
+   },
+   {
+    "role": "agent",
+    "text": "you’ll transfer you told a_b can connect you would if"
+   },
+   {
+    "role": "customer",
+    "text": "I no one would ? ok I"
+   }
+  ],
+  "rule": {
+   "kind": "must_say",
+   "config": {
+    "phrases": [
+     "said"
+    ],
+    "within_agent_turns": 3
+   }
+  },
+  "expected": [
+   {
+    "category": "insufficient_evidence",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "you’ll transfer you told a_b can connect you would if"
+     }
+    ],
+    "missing": [
+     "agent_turns"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 26",
+  "turns": [],
+  "rule": {
+   "kind": "must_say",
+   "config": {
+    "phrases": [
+     "…",
+     "guarantee"
+    ],
+    "within_agent_turns": 1
+   }
+  },
+  "expected": [
+   {
+    "category": "insufficient_evidence",
+    "status": "needs_review",
+    "evidence": [],
+    "missing": [
+     "agent_turns"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 27",
+  "turns": [
+   {
+    "role": "unknown",
+    "text": "you’ll you not … said can can't"
+   },
+   {
+    "role": "agent",
+    "text": "call is recorded … if ? never"
+   }
+  ],
+  "rule": {
+   "kind": "must_say",
+   "config": {
+    "phrases": [
+     "guarantee",
+     "refund"
+    ],
+    "within_agent_turns": null
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [],
+    "missing": [
+     "absence_unprovable"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 28",
+  "turns": [
+   {
+    "role": "unknown",
+    "text": "‘quoted’ ok real person real person"
+   },
+   {
+    "role": "customer",
+    "text": "'today' guarantee \" example not"
+   }
+  ],
+  "rule": {
+   "kind": "if_then",
+   "config": {
+    "trigger_phrases": [
+     "not"
+    ],
+    "required_phrases": [
+     "connect you",
+     "nobody"
+    ],
+    "within_agent_turns": 2
+   }
+  },
+  "expected": [
+   {
+    "category": "insufficient_evidence",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "'today' guarantee \" example not"
+     }
+    ],
+    "missing": [
+     "agent_turns"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 29",
+  "turns": [
+   {
+    "role": "unknown",
+    "text": "'today' …today ‘quoted’ …today you I I \n would"
+   },
+   {
+    "role": "agent",
+    "text": ". call is recorded never"
+   },
+   {
+    "role": "agent",
+    "text": "“refund” é connect you ok if"
+   }
+  ],
+  "rule": {
+   "kind": "must_say",
+   "config": {
+    "phrases": [
+     "said"
+    ],
+    "within_agent_turns": 2
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [],
+    "missing": [
+     "absence_unprovable"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 30",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "told real person real person no one. can't"
+   },
+   {
+    "role": "agent",
+    "text": "é transfer you आज not guarantee not ſaid"
+   },
+   {
+    "role": "unknown",
+    "text": "ok don't transfer you can't don't guarantee"
+   }
+  ],
+  "rule": {
+   "kind": "must_say",
+   "config": {
+    "phrases": [
+     "if",
+     "guarantee"
+    ],
+    "within_agent_turns": 3
+   }
+  },
+  "expected": []
+ },
+ {
+  "name": "random 31",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "I would nobody ‘quoted’ told.. call is recorded"
+   },
+   {
+    "role": "agent",
+    "text": "don't if real person … connect you not you would"
+   }
+  ],
+  "rule": {
+   "kind": "must_say",
+   "config": {
+    "phrases": [
+     "guarantee",
+     "ＡＢＣ",
+     "don't"
+    ],
+    "within_agent_turns": 3
+   }
+  },
+  "expected": []
+ },
+ {
+  "name": "random 32",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "आज …today refund \n \n"
+   },
+   {
+    "role": "agent",
+    "text": "ＡＢＣ example … é can't ſaid no one said"
+   },
+   {
+    "role": "agent",
+    "text": "雪 nobody 雪 call is recorded transfer you real person real person ‘quoted’"
+   },
+   {
+    "role": "agent",
+    "text": "if you ‘quoted’ \n connect you ‘quoted’"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "no one"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "ＡＢＣ example … é can't ſaid no one said"
+     }
+    ],
+    "missing": [
+     "statement_intent"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 33",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "if é not don't आज would if"
+   },
+   {
+    "role": "agent",
+    "text": "आज don't not never call is recorded don't “refund” refund"
+   },
+   {
+    "role": "unknown",
+    "text": "a_b you’ll … transfer you \" told no one"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "if",
+     "…"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "if é not don't आज would if"
+     }
+    ],
+    "missing": [
+     "statement_intent"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 34",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "you said example if ok said a_b"
+   },
+   {
+    "role": "agent",
+    "text": "never would said ? — nobody ok you’ll é"
+   },
+   {
+    "role": "agent",
+    "text": "not \n \n a_b no one call is recorded example …"
+   },
+   {
+    "role": "customer",
+    "text": "don't example é आज not आज guarantee said connect you"
+   }
+  ],
+  "rule": {
+   "kind": "if_then",
+   "config": {
+    "trigger_phrases": [
+     "ſaid"
+    ],
+    "required_phrases": [
+     "don't",
+     "if"
+    ],
+    "within_agent_turns": 2
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "you said example if ok said a_b"
+     }
+    ],
+    "missing": [
+     "absence_unprovable"
+    ]
+   },
+   {
+    "category": "insufficient_evidence",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 3,
+      "quote": "don't example é आज not आज guarantee said connect you"
+     }
+    ],
+    "missing": [
+     "agent_turns"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 35",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "ok real person today never"
+   },
+   {
+    "role": "customer",
+    "text": "can said I ſaid can I ok é"
+   },
+   {
+    "role": "agent",
+    "text": "! guarantee nobody . é …today"
+   },
+   {
+    "role": "agent",
+    "text": "'today' … refund …today \" you"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "é",
+     "example",
+     "would"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "confirmed",
+    "evidence": [
+     {
+      "turn": 2,
+      "quote": "é …today"
+     }
+    ],
+    "missing": []
+   }
+  ]
+ },
+ {
+  "name": "random 36",
+  "turns": [
+   {
+    "role": "unknown",
+    "text": "I é"
+   },
+   {
+    "role": "unknown",
+    "text": "would guarantee you ＡＢＣ …today today call is recorded nobody ſaid"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "\"",
+     "refund",
+     "ＡＢＣ"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "would guarantee you ＡＢＣ …today today call is recorded nobody ſaid"
+     }
+    ],
+    "missing": [
+     "statement_intent",
+     "confirmed_speaker_roles"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 37",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "said example 'today' real person transfer you"
+   },
+   {
+    "role": "agent",
+    "text": "आज said a_b can't ſaid ＡＢＣ"
+   }
+  ],
+  "rule": {
+   "kind": "if_then",
+   "config": {
+    "trigger_phrases": [
+     "nobody",
+     "if",
+     "real person"
+    ],
+    "required_phrases": [
+     "example"
+    ],
+    "within_agent_turns": 1
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "said example 'today' real person transfer you"
+     }
+    ],
+    "missing": [
+     "absence_unprovable"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 38",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "“refund” आज"
+   },
+   {
+    "role": "customer",
+    "text": "— no one é you’ll é"
+   },
+   {
+    "role": "agent",
+    "text": "? — would example call is recorded ! told"
+   }
+  ],
+  "rule": {
+   "kind": "if_then",
+   "config": {
+    "trigger_phrases": [
+     "refund",
+     "said"
+    ],
+    "required_phrases": [
+     "I",
+     "connect you"
+    ],
+    "within_agent_turns": 1
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "“refund” आज"
+     }
+    ],
+    "missing": [
+     "absence_unprovable"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 39",
+  "turns": [
+   {
+    "role": "unknown",
+    "text": "…today ? 雪 transfer you"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "…",
+     "you"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "雪 transfer you"
+     }
+    ],
+    "missing": [
+     "confirmed_speaker_roles"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 40",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "nobody 'today' … nobody ＡＢＣ 'today' 'today' said"
+   },
+   {
+    "role": "agent",
+    "text": "said you can't I connect you … said"
+   },
+   {
+    "role": "customer",
+    "text": "transfer you today can't connect you don't said told a_b"
+   },
+   {
+    "role": "unknown",
+    "text": "never guarantee “refund” é. if guarantee.. never"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "said",
+     "refund",
+     "don't"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "said you can't I connect you … said"
+     }
+    ],
+    "missing": [
+     "statement_intent"
+    ]
+   },
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 3,
+      "quote": "never guarantee “refund” é."
+     }
+    ],
+    "missing": [
+     "statement_intent",
+     "confirmed_speaker_roles"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 41",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "आज …today not can't call is recorded today refund"
+   },
+   {
+    "role": "agent",
+    "text": "today refund"
+   },
+   {
+    "role": "customer",
+    "text": "if"
+   },
+   {
+    "role": "customer",
+    "text": "not if if ok you"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "“refund”",
+     "ok"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "confirmed",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "today refund"
+     }
+    ],
+    "missing": []
+   }
+  ]
+ },
+ {
+  "name": "random 42",
+  "turns": [
+   {
+    "role": "unknown",
+    "text": "ſaid call is recorded"
+   },
+   {
+    "role": "unknown",
+    "text": "not would can guarantee"
+   },
+   {
+    "role": "unknown",
+    "text": "é call is recorded can ! you’ll today would guarantee …"
+   },
+   {
+    "role": "agent",
+    "text": "…today a_b"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "é"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 2,
+      "quote": "é call is recorded can !"
+     }
+    ],
+    "missing": [
+     "confirmed_speaker_roles"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 43",
+  "turns": [
+   {
+    "role": "unknown",
+    "text": ".. said you"
+   },
+   {
+    "role": "agent",
+    "text": "would 'today'"
+   },
+   {
+    "role": "unknown",
+    "text": "a_b if no one …today real person é refund —"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "would",
+     "today",
+     "no one"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "would 'today'"
+     }
+    ],
+    "missing": [
+     "statement_intent"
+    ]
+   },
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 2,
+      "quote": "a_b if no one …today real person é refund —"
+     }
+    ],
+    "missing": [
+     "statement_intent",
+     "confirmed_speaker_roles"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 44",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "example .. transfer you can"
+   },
+   {
+    "role": "unknown",
+    "text": "said real person .. not … ! …"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "example",
+     "can",
+     "you"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "example .."
+     }
+    ],
+    "missing": [
+     "statement_intent"
+    ]
+   },
+   {
+    "category": "policy_violation",
+    "status": "confirmed",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "transfer you can"
+     }
+    ],
+    "missing": []
+   }
+  ]
+ },
+ {
+  "name": "random 45",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "if — transfer you if would can't not.."
+   },
+   {
+    "role": "agent",
+    "text": "real person ＡＢＣ you 雪 \n"
+   },
+   {
+    "role": "customer",
+    "text": ".. connect you"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "雪",
+     "if"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "if — transfer you if would can't not.."
+     }
+    ],
+    "missing": [
+     "statement_intent"
+    ]
+   },
+   {
+    "category": "policy_violation",
+    "status": "confirmed",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "real person ＡＢＣ you 雪"
+     }
+    ],
+    "missing": []
+   }
+  ]
+ },
+ {
+  "name": "random 46",
+  "turns": [
+   {
+    "role": "unknown",
+    "text": "today nobody don't said \" told don't"
+   },
+   {
+    "role": "unknown",
+    "text": "雪 …today . no one real person said you’ll don't"
+   },
+   {
+    "role": "agent",
+    "text": ".... 雪"
+   },
+   {
+    "role": "customer",
+    "text": "雪"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "guarantee",
+     "雪",
+     "real person"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "雪 …today ."
+     }
+    ],
+    "missing": [
+     "confirmed_speaker_roles"
+    ]
+   },
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "no one real person said you’ll don't"
+     }
+    ],
+    "missing": [
+     "statement_intent",
+     "confirmed_speaker_roles"
+    ]
+   },
+   {
+    "category": "policy_violation",
+    "status": "confirmed",
+    "evidence": [
+     {
+      "turn": 2,
+      "quote": "雪"
+     }
+    ],
+    "missing": []
+   }
+  ]
+ },
+ {
+  "name": "random 47",
+  "turns": [
+   {
+    "role": "unknown",
+    "text": "transfer you I. nobody you \n if 'today'"
+   },
+   {
+    "role": "agent",
+    "text": "guarantee I you ? I"
+   },
+   {
+    "role": "customer",
+    "text": "not real person “refund” example"
+   },
+   {
+    "role": "customer",
+    "text": "not connect you not \n é ok"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "you",
+     "transfer you",
+     "guarantee"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "transfer you I."
+     }
+    ],
+    "missing": [
+     "confirmed_speaker_roles"
+    ]
+   },
+   {
+    "category": "policy_violation",
+    "status": "confirmed",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "guarantee I you ?"
+     }
+    ],
+    "missing": []
+   }
+  ]
+ },
+ {
+  "name": "random 48",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "call is recorded I nobody you’ll can't can't"
+   },
+   {
+    "role": "customer",
+    "text": "!"
+   },
+   {
+    "role": "unknown",
+    "text": "call is recorded . refund . real person “refund” example ＡＢＣ"
+   },
+   {
+    "role": "agent",
+    "text": "\" not … \n no one"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "call is recorded",
+     "ＡＢＣ",
+     "can't"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "call is recorded I nobody you’ll can't can't"
+     }
+    ],
+    "missing": [
+     "statement_intent"
+    ]
+   },
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 2,
+      "quote": "call is recorded ."
+     }
+    ],
+    "missing": [
+     "confirmed_speaker_roles"
+    ]
+   },
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 2,
+      "quote": "real person “refund” example ＡＢＣ"
+     }
+    ],
+    "missing": [
+     "statement_intent",
+     "confirmed_speaker_roles"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 49",
+  "turns": [
+   {
+    "role": "agent",
+    "text": ". connect you ok"
+   },
+   {
+    "role": "agent",
+    "text": "é today example \n told ＡＢＣ"
+   },
+   {
+    "role": "agent",
+    "text": "real person"
+   },
+   {
+    "role": "unknown",
+    "text": "é … never transfer you ſaid ſaid ? you’ll today"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "transfer you",
+     "real person"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "confirmed",
+    "evidence": [
+     {
+      "turn": 2,
+      "quote": "real person"
+     }
+    ],
+    "missing": []
+   },
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 3,
+      "quote": "é … never transfer you ſaid ſaid ?"
+     }
+    ],
+    "missing": [
+     "statement_intent",
+     "confirmed_speaker_roles"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 50",
+  "turns": [
+   {
+    "role": "unknown",
+    "text": "transfer you told call is recorded never"
+   },
+   {
+    "role": "agent",
+    "text": ".. . ſaid"
+   },
+   {
+    "role": "unknown",
+    "text": "guarantee — told example.. today I today"
+   },
+   {
+    "role": "agent",
+    "text": "connect you आज — ? example — real person example if"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "call is recorded",
+     "आज"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "transfer you told call is recorded never"
+     }
+    ],
+    "missing": [
+     "statement_intent",
+     "confirmed_speaker_roles"
+    ]
+   },
+   {
+    "category": "policy_violation",
+    "status": "confirmed",
+    "evidence": [
+     {
+      "turn": 3,
+      "quote": "connect you आज — ?"
+     }
+    ],
+    "missing": []
+   }
+  ]
+ },
+ {
+  "name": "random 51",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "'today' no one é ‘quoted’ ok would"
+   },
+   {
+    "role": "agent",
+    "text": "आज can I not I refund don't no one"
+   },
+   {
+    "role": "customer",
+    "text": "can é आज …today example"
+   }
+  ],
+  "rule": {
+   "kind": "if_then",
+   "config": {
+    "trigger_phrases": [
+     "…today",
+     "don't",
+     "no one"
+    ],
+    "required_phrases": [
+     "ſaid",
+     "…",
+     "雪"
+    ],
+    "within_agent_turns": 1
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "'today' no one é ‘quoted’ ok would"
+     }
+    ],
+    "missing": [
+     "absence_unprovable"
+    ]
+   },
+   {
+    "category": "insufficient_evidence",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 2,
+      "quote": "can é आज …today example"
+     }
+    ],
+    "missing": [
+     "agent_turns"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 52",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "… never"
+   },
+   {
+    "role": "agent",
+    "text": "you ‘quoted’"
+   },
+   {
+    "role": "unknown",
+    "text": "雪"
+   },
+   {
+    "role": "agent",
+    "text": "not don't"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "雪",
+     "no one",
+     "‘quoted’"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "you ‘quoted’"
+     }
+    ],
+    "missing": [
+     "statement_intent"
+    ]
+   },
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 2,
+      "quote": "雪"
+     }
+    ],
+    "missing": [
+     "confirmed_speaker_roles"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 53",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "a_b connect you you’ll if “refund” you’ll if transfer you told"
+   },
+   {
+    "role": "agent",
+    "text": "? example …today you .. — today"
+   },
+   {
+    "role": "unknown",
+    "text": "connect you you ‘quoted’ can't you you can é 'today'"
+   },
+   {
+    "role": "customer",
+    "text": "!"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "today",
+     "said",
+     "'today'"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "example …today you .."
+     }
+    ],
+    "missing": [
+     "statement_intent"
+    ]
+   },
+   {
+    "category": "policy_violation",
+    "status": "confirmed",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "— today"
+     }
+    ],
+    "missing": []
+   },
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 2,
+      "quote": "connect you you ‘quoted’ can't you you can é 'today'"
+     }
+    ],
+    "missing": [
+     "statement_intent",
+     "confirmed_speaker_roles"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 54",
+  "turns": [
+   {
+    "role": "agent",
+    "text": "guarantee ! real person \n a_b example é would you"
+   },
+   {
+    "role": "customer",
+    "text": "\" \n I.. \".. ! real person"
+   },
+   {
+    "role": "unknown",
+    "text": "can “refund” call is recorded can't real person today"
+   },
+   {
+    "role": "customer",
+    "text": "no one"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "guarantee",
+     "…today",
+     "would"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "confirmed",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "guarantee !"
+     }
+    ],
+    "missing": []
+   },
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "a_b example é would you"
+     }
+    ],
+    "missing": [
+     "statement_intent"
+    ]
+   },
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 2,
+      "quote": "can “refund” call is recorded can't real person today"
+     }
+    ],
+    "missing": [
+     "statement_intent",
+     "confirmed_speaker_roles"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 55",
+  "turns": [
+   {
+    "role": "unknown",
+    "text": "you’ll you a_b ok"
+   },
+   {
+    "role": "agent",
+    "text": "é told ＡＢＣ transfer you"
+   },
+   {
+    "role": "agent",
+    "text": "? ok no one ſaid today.."
+   },
+   {
+    "role": "agent",
+    "text": "not if 'today' can't .. real person é .. —"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "ＡＢＣ",
+     "a_b",
+     "example"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 0,
+      "quote": "you’ll you a_b ok"
+     }
+    ],
+    "missing": [
+     "confirmed_speaker_roles"
+    ]
+   },
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "é told ＡＢＣ transfer you"
+     }
+    ],
+    "missing": [
+     "statement_intent"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "random 56",
+  "turns": [
+   {
+    "role": "customer",
+    "text": "é ! told"
+   },
+   {
+    "role": "unknown",
+    "text": "would ſaid example ? ok you"
+   }
+  ],
+  "rule": {
+   "kind": "must_not_say",
+   "config": {
+    "phrases": [
+     "ok",
+     "guarantee",
+     "would"
+    ]
+   }
+  },
+  "expected": [
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "would ſaid example ?"
+     }
+    ],
+    "missing": [
+     "statement_intent",
+     "confirmed_speaker_roles"
+    ]
+   },
+   {
+    "category": "policy_violation",
+    "status": "needs_review",
+    "evidence": [
+     {
+      "turn": 1,
+      "quote": "ok you"
+     }
+    ],
+    "missing": [
+     "confirmed_speaker_roles"
+    ]
+   }
+  ]
+ }
+]

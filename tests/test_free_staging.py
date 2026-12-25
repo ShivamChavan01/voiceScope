@@ -113,13 +113,13 @@ async def test_staging_seed_is_deterministic_and_reseeds_only_synthetic_data(dem
 
     scenarios = await staging_scenarios()
     assert scenarios == await staging_scenarios()
-    assert len(scenarios) == 8
+    assert len(scenarios) == 9
     with patch('llm_providers.registry.ProviderRegistry.get', side_effect=AssertionError('Provider forbidden')), \
          patch('stt_providers.registry.STTRegistry.get', side_effect=AssertionError('Provider forbidden')):
         await seed_staging_demo()
         await seed_staging_demo()
     store = MonitoringStore()
-    assert (await store.get_runs(limit=50))['total'] == 8
+    assert (await store.get_runs(limit=50))['total'] == 9
     for run in scenarios:
         assert run['data_source'] == 'synthetic_demo'
         assert run['provider']['name'] in ('synthetic', 'recorded')
@@ -146,7 +146,7 @@ async def test_staging_seed_is_deterministic_and_reseeds_only_synthetic_data(dem
     assert artifacts.read(owner, 'demo-staging-stt')['audio'] == scored['audio']
     await store.delete_run('demo-staging-policy')
     await seed_staging_demo()
-    assert (await store.get_runs(limit=50))['total'] == 8
+    assert (await store.get_runs(limit=50))['total'] == 9
 
 
 def test_startup_restores_fixtures_and_private_report_hydration(demo_env):
@@ -156,7 +156,7 @@ def test_startup_restores_fixtures_and_private_report_hydration(demo_env):
         headers = {'X-API-Key': demo_env[0], 'X-STT-Review': '1'}
         response = client.get('/api/v1/runs', headers=headers)
         assert response.status_code == 200
-        assert response.json()['total'] == 8
+        assert response.json()['total'] == 9
         run = client.get('/api/v1/runs/demo-staging-stt', headers=headers).json()
         assert run['evaluation']['report']['stt_quality']['metric_value'] == pytest.approx(.2)
         audio = client.get('/api/v1/runs/demo-staging-stt/stt-review/audio', headers=headers)
@@ -165,7 +165,7 @@ def test_startup_restores_fixtures_and_private_report_hydration(demo_env):
         assert audio.headers['cache-control'] == 'no-store'
         seed = client.post('/api/v1/demo/staging', headers=headers)
         assert seed.status_code == 200
-        assert seed.json()['seeded'] == 8
+        assert seed.json()['seeded'] == 9
 
 
 def test_staging_seed_route_is_unavailable_outside_demo(demo_env, monkeypatch):
@@ -238,7 +238,7 @@ def test_legacy_seed_route_reuses_canonical_staging_ids(demo_env):
         for _ in range(2):
             result = client.post('/api/v1/demo/reliability', headers=headers)
             assert result.status_code == 200
-        assert client.get('/api/v1/runs', headers=headers).json()['total'] == 8
+        assert client.get('/api/v1/runs', headers=headers).json()['total'] == 9
 
 async def test_public_startup_refuses_real_records_without_deleting_them(demo_env, monkeypatch):
     from core.staging_demo import seed_staging_demo, staging_scenarios

@@ -20,7 +20,7 @@ try {
  const context=await browser.newContext({httpCredentials:{username:process.env.OPERATOR_AUTH_USER,password:process.env.OPERATOR_AUTH_PASSWORD},viewport:{width:1440,height:1000}});
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text());});page.on('requestfailed',r=>failedRequests.push(r.failure()?.errorText));page.on('request',r=>{if(r.method()==='POST'&&r.url().endsWith('/stt-review/reference'))submissions++;});
  await page.goto(base+'/runs');await page.getByRole('heading',{name:'Calls',exact:true}).waitFor();
- const listing=await context.request.get(base+'/api/v1/runs');assert.equal(listing.status(),200);assert.equal((await listing.json()).total,8);results.push('eight seeded synthetic calls listed');
+ const listing=await context.request.get(base+'/api/v1/runs');assert.equal(listing.status(),200);assert.equal((await listing.json()).total,9);results.push('nine seeded synthetic calls listed');
  await page.goto(base+'/runs?call=demo-staging-hallucination');await page.getByText('Hand-labeled fixture',{exact:true}).waitFor();
  await page.getByRole('button',{name:/Turn 2 · Agent/}).click();await page.getByRole('tab',{name:'Transcript',exact:true}).waitFor();
  await page.screenshot({path:evidence+'/hallucination-evidence.png',fullPage:true});results.push('hand-labeled contradiction and evidence navigation');

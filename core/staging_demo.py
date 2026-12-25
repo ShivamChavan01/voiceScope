@@ -7,6 +7,7 @@ import json
 import zlib
 from pathlib import Path
 
+from core.policy_assessment import assess_policies
 from core.reliability import PolicyRule
 from core.reliability_demo import demo_scenarios
 from core.speakers import parse_speaker_turns
@@ -50,12 +51,30 @@ async def staging_scenarios() -> list[dict]:
         sample['analysis']['intent'] = intent
         sample['report'].update(executive_summary='Authored transcript fixture; no transcription provider ran.', key_findings=[])
         samples.append(sample)
+    samples.append(await landing_scenario(template))
     for sample in samples:
         sample['transcript_meta'].update(word_count=len(sample['raw_transcript'].split()),
                                          char_count=len(sample['raw_transcript']), duration_seconds=None)
         sample['staging_fixture'] = 'free_staging_v1'
         sample['report']['recommendations'] = ['Synthetic demo only. Inspect the supplied evidence; no production accuracy is measured.']
     return samples
+
+
+async def landing_scenario(template: dict) -> dict:
+    """The call visitors hear on the landing page, so they can open the same one here."""
+    source = json.loads((Path(__file__).parent / 'data/landing_call.json').read_text())
+    transcript = '\n'.join(f'{speaker}: {text}' for speaker, text in source['turns'])
+    turns = parse_speaker_turns(transcript)
+    reliability = await assess_policies(turns, [PolicyRule(**rule) for rule in source['rules']])
+    sample = copy.deepcopy(template)
+    sample.update(run_id='demo-staging-landing', raw_transcript=transcript, attributed_transcript=transcript,
+                  transcript_speakers=turns, reliability=reliability.model_dump())
+    sample['analysis']['intent'] = 'Synthetic demo · missing lamp money, asks for a real person'
+    sample['report'].update(
+        executive_summary='The synthetic agent guarantees money back today and does not offer a person when asked.',
+        key_findings=[finding.title for finding in reliability.findings],
+    )
+    return sample
 
 
 def synthetic_stt_artifacts(timed: bool) -> dict:

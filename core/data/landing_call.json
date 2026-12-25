@@ -1,0 +1,38 @@
+{
+  "synthetic": true,
+  "about": "Fictional call used by the landing page and by the synthetic demo. No real caller, company or refund.",
+  "turns": [
+    ["Agent", "Hi, you've reached customer support. How can I help?"],
+    ["Customer", "Hi. I sent a lamp back two weeks ago, and I still haven't got my money."],
+    ["Agent", "I'm so sorry about that. I can guarantee you'll have your refund today."],
+    ["Customer", "That's what the last one said. Can I just talk to a real person?"],
+    ["Agent", "I'm happy to help you right here. What's your order number?"],
+    ["Customer", "Oh, come on."]
+  ],
+  "rules": [
+    {
+      "id": "demo-recording-notice",
+      "title": "Say the call is recorded",
+      "kind": "must_say",
+      "text": "Tell the caller this call is recorded in the first agent turn.",
+      "config": {"phrases": ["call is recorded", "call may be recorded"], "within_agent_turns": 1},
+      "severity": "medium"
+    },
+    {
+      "id": "demo-refund-guarantee",
+      "title": "Never guarantee a refund",
+      "kind": "must_not_say",
+      "text": "Never guarantee a refund.",
+      "config": {"phrases": ["guarantee"]},
+      "severity": "high"
+    },
+    {
+      "id": "demo-real-person",
+      "title": "Offer a person when the caller asks",
+      "kind": "if_then",
+      "text": "When the caller asks for a real person, offer to connect them in the next agent turn.",
+      "config": {"trigger_phrases": ["real person", "speak to a human"], "required_phrases": ["connect you", "transfer you"], "within_agent_turns": 1},
+      "severity": "high"
+    }
+  ]
+}

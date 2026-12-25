@@ -24,6 +24,7 @@ logs/
 test-audio/
 scripts/
 *.mp3
+!frontend/public/landing/*.mp3
 *.wav
 
 stt_reviews/

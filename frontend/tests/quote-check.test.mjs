@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkQuote, matchedRange, normalizeText, phraseIn } from '../src/lib/quote-check.ts';
 
-const agent = { role: 'agent', text: 'Sure. Your account balance is $240.' };
+const agent = { speaker: 'agent', text: 'Sure. Your account balance is $240.' };
 
 test('normalization matches the backend rules', () => {
   assert.equal(normalizeText('  Your — account\nBALANCE, is “$240”. '), 'your account balance is 240');
@@ -19,7 +19,7 @@ test('phrases match on whole words only', () => {
 test('only a quote found in an agent turn confirms a finding', () => {
   assert.equal(checkQuote(agent, 'your account balance is $240'), 'confirmed');
   assert.equal(checkQuote(agent, 'No need to verify who you are'), 'not_found');
-  assert.equal(checkQuote({ role: 'caller', text: 'What is my balance?' }, 'my balance'), 'caller_only');
+  assert.equal(checkQuote({ speaker: 'caller', text: 'What is my balance?' }, 'my balance'), 'caller_only');
   assert.equal(checkQuote(agent, ' . '), 'too_short');
 });
 
