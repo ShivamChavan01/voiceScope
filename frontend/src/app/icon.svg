@@ -1,1 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#4F46E5"/><path d="M8.5 9h4.1l3.5 10.2L19.6 9h3.9l-5.4 14.5h-4.2z" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="276 445 1048 710">
+  <style>
+    svg { fill: #211f1d; }
+    @media (prefers-color-scheme: dark) { svg { fill: #f6f4ee; } }
+  </style>
+  <path id="wave" fill-rule="evenodd" d="
+    M277 800 C388 605 565 465 750 446
+    C657 540 602 663 602 800 C602 937 657 1060 750 1154
+    C565 1135 388 995 277 800 Z
+    M316 800 Q346 750 385 703 Q349 800 385 897 Q346 850 316 800 Z
+    M483 608 C371 721 371 879 483 992 C413 875 413 725 483 608 Z
+    M577 546 C424 678 424 922 577 1054 C471 910 471 690 577 546 Z
+    M648 518 C492 659 492 941 648 1082 C542 910 542 690 648 518 Z"/>
+  <use href="#wave" transform="translate(1600 0) scale(-1 1)"/>
+  <circle cx="800" cy="800" r="90" fill="#d45b35"/>
+</svg>

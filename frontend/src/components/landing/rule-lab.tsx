@@ -78,26 +78,26 @@ export function RuleLab() {
           </div>
 
           <div className="rl-stack">
-            {KINDS.map(([id]) => <div key={id} data-hidden={kind !== id} aria-hidden={kind !== id}>
-              <p className="rl-sentence">{sentence[id]}</p>
+            <div>
+              <p className="rl-sentence">{sentence[kind]}</p>
               <p className="rl-hint">Type over the underlined words, or try one of these.</p>
               <div className="rl-tries" role="group" aria-label="Try">
                 <span aria-hidden="true">Try</span>
-                {TRIES[id].map(([name, next]) => <button type="button" className="lp-try" key={name}
+                {TRIES[kind].map(([name, next]) => <button type="button" className="lp-try" key={name}
                   aria-pressed={Object.entries(next).every(([key, value]) => blanks[key as keyof Blanks] === value)}
                   onClick={() => fill(next)}>{name}</button>)}
               </div>
-            </div>)}
-            {/* The tallest thing a Try button can make, so filling it in moves nothing on a narrow screen. */}
-            <div data-hidden="true" aria-hidden="true">
+            </div>
+            {/* The tallest thing a Try button can make, so filling it in never moves the buttons. */}
+            {kind === 'if_then' && <div data-hidden="true" aria-hidden="true">
               <p className="rl-sentence">When the caller says <span className="rl-keep"><span className="rl-blank">cancel</span>,</span> the agent must say <span className="rl-blank">confirmation email</span> in
                 its next <span className="rl-blank rl-turns">1 turn</span></p>
               <p className="rl-hint">Type over the underlined words, or try one of these.</p>
               <div className="rl-tries"><span>Try</span>{TRIES.if_then.map(([name]) => <span className="lp-try" key={name}>{name}</span>)}</div>
-            </div>
+            </div>}
           </div>
 
-          <div className="rl-stack rl-result">
+          <div className="rl-stack rl-result" data-status={status ?? undefined}>
             <div data-hidden="true" aria-hidden="true"><span className="lp-chip">{STATUS_LABEL.clear}</span><p>{LONGEST}</p></div>
             <div role="status">
               {status && <span className="lp-chip" data-status={status}>{STATUS_LABEL[status]}</span>}

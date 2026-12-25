@@ -1,13 +1,13 @@
-.pt { background: var(--wash); }
-.pt-tabs { margin-top: 40px; background: #DFE2F8; }
+.pt { background: var(--tint); }
+.pt-tabs { margin-top: 40px; }
 .pt-stack { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 22px; }
 .pt-panel { grid-area: 1 / 1; display: grid; grid-template-rows: 1fr auto; gap: 18px; min-width: 0; }
 .pt-panel[aria-hidden='true'] { visibility: hidden; }
 .pt-caption { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px 40px; }
 .pt-caption p { max-width: 44em; color: var(--text); }
 .pt-caption a { flex: none; }
-.pt-frame { overflow: hidden; aspect-ratio: 1160 / 740; border-radius: 14px; background: #FFFFFF; box-shadow: 0 0 0 1px var(--edge); }
-.pt-frame img { display: block; width: 100%; height: auto; }
+.pt-frame { overflow: hidden; aspect-ratio: 1160 / 740; border-radius: 14px; background: var(--panel); box-shadow: 0 0 0 1px var(--edge); }
+.pt-frame img { filter: grayscale(1); display: block; width: 100%; height: auto; }
 
 @media (max-width: 900px) {
   .pt-caption { flex-direction: column; align-items: flex-start; justify-content: flex-start; }

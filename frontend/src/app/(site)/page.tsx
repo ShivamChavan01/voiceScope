@@ -7,6 +7,7 @@ import { JudgeTrap } from '@/components/landing/judge-trap';
 import { ProductTour } from '@/components/landing/product-tour';
 import { RuleLab } from '@/components/landing/rule-lab';
 import { TranscriptCheck } from '@/components/landing/transcript-check';
+import { ThemeToggle } from '@/components/landing/theme-toggle';
 import { CALL_URL } from '@/lib/landing-call';
 import { isPublicSyntheticDemo } from '@/lib/operator-auth';
 import './landing.css';
@@ -20,10 +21,10 @@ export const metadata: Metadata = {
 
 const QUESTIONS = [
   ['Does it listen while the call is happening?', 'No. It checks calls after they end. On this page the findings appear as you listen, so you can see where each one comes from.'],
-  ['If it finds nothing, was the call perfect?', 'No. It means none of your rules caught anything. A rule you didn’t write can’t be checked.'],
+  ['If it finds nothing, was the call perfect?', 'No. It means your rules and the few built-in checks caught nothing. A rule you didn’t write can’t be checked.'],
   ['If the quote is real, is the AI judge right?', 'Not always. A real quote proves the words were said. You still read them and decide if they break your rule.'],
   ['Can it tell if the refund was really sent?', 'No. It only sees the call. If the agent says the money is on its way, VoiceScope can’t check your payment system.'],
-  ['Which languages work?', 'Phrase rules work in languages that put spaces between words, including Hindi. Chinese, Japanese and Thai won’t match reliably. For the AI judge, it depends on the model you connect.'],
+  ['Which languages work?', 'Phrase rules are built for languages that put spaces between words. Languages with vowel marks, such as Hindi, can match the wrong words, and Chinese, Japanese and Thai won’t match reliably. For the AI judge, it depends on the model you connect.'],
   ['Where does my call data go?', 'Calls and findings stay in your own database. Transcripts go to the AI model you connect, and recordings go to the speech-to-text service you pick.'],
   ['What does it cost?', 'VoiceScope is free and open source. You pay for the AI model and speech-to-text you connect to it.'],
   ['Can my whole company use one install?', 'One team can. There are no separate accounts or permission levels yet, so everyone who signs in sees every call.'],
@@ -35,12 +36,13 @@ export default function LandingPage() {
 
   return <div className="lp">
     <header className="lp-nav"><div className="lp-wrap">
-      <Link href="/" className="lp-brand"><span className="sidebar-mark" aria-hidden="true">V</span>VoiceScope</Link>
+      <Link href="/" className="lp-brand"><span className="brand-mark" aria-hidden="true" />VoiceScope</Link>
       <nav aria-label="Main">
         <a href="#rules" className="lp-nav-extra">Try a rule</a>
         <a href="#app" className="lp-nav-extra">The app</a>
         <a href="#developers" className="lp-nav-extra">Developers</a>
         <a href={GITHUB}>GitHub</a>
+        <ThemeToggle />
         <Link href="/overview" className="lp-btn lp-btn-small">Open demo</Link>
       </nav>
     </div></header>
@@ -48,7 +50,7 @@ export default function LandingPage() {
     <main id="main-content" tabIndex={-1}>
       <section className="lp-hero">
         <div className="lp-wrap">
-          <h1>See what your voice agent got wrong, <mark className="lp-mark">in its own words.</mark></h1>
+          <h1>See what your voice agent got wrong, <span>in its own words.</span></h1>
           <div className="lp-hero-row">
             <p className="lp-lead">VoiceScope checks AI phone calls against rules you write, then shows you the exact line that broke one.</p>
             <div className="lp-actions"><Link href="/overview" className="lp-btn">Open the live demo</Link><a href={GITHUB} className="lp-btn lp-btn-quiet">See the code</a></div>
@@ -69,6 +71,7 @@ export default function LandingPage() {
       </section>
       <section className="lp-section lp-end" aria-labelledby="end-title">
         <div className="lp-wrap">
+          <span className="brand-mark" aria-hidden="true" />
           <h2 id="end-title">You heard the call. Now open it.</h2>
           <p className="lp-lead">The same call is waiting in the demo with its three findings. You don’t need an account.</p>
           <div className="lp-actions"><Link href={CALL_URL} className="lp-btn">Open this call</Link><a href={GITHUB} className="lp-btn lp-btn-quiet">Run it yourself</a></div>

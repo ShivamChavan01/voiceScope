@@ -205,29 +205,33 @@ export function CallPlayer() {
           </div>)}
         </div>
 
-        <ul className="cp-rules">
-          {MOMENTS.map((moment, i) => <li key={moment.id} data-active={active === i || undefined}>
-            <button
-              type="button" className="cp-row"
-              aria-label={`Hear it at ${clock(moment.start)}: ${found[i] ? moment.label : moment.rule}`}
-              aria-describedby={`cp-state-${moment.id}`} aria-current={active === i || undefined}
-              onClick={() => { setPicked(i); seek(moment.start - 0.4); play(); }}
-            >
-              <span className="lp-time">{clock(moment.start)}</span>
-              <span className="cp-stack cp-name">
-                <span data-off={found[i] || undefined}>{moment.rule}</span>
-                <span data-off={!found[i] || undefined} className="cp-in">{moment.label}</span>
-              </span>
-              <span className="cp-stack cp-state" id={`cp-state-${moment.id}`}>
-                <span data-off={found[i] || undefined} className="cp-listening">Listening</span>
-                <span data-off={!found[i] || undefined} className="lp-chip cp-in" data-status={moment.status}>{STATUS_LABEL[moment.status]}</span>
-              </span>
-            </button>
-            <p className="cp-detail" data-off={active !== i || undefined} aria-hidden={active !== i || undefined}>
+        <div>
+          <ul className="cp-rules">
+            {MOMENTS.map((moment, i) => <li key={moment.id} data-active={active === i || undefined}>
+              <button
+                type="button" className="cp-row"
+                aria-label={`Hear it at ${clock(moment.start)}: ${found[i] ? moment.label : moment.rule}`}
+                aria-describedby={`cp-state-${moment.id}`} aria-current={active === i || undefined}
+                onClick={() => { setPicked(i); seek(moment.start - 0.4); play(); }}
+              >
+                <span className="lp-time">{clock(moment.start)}</span>
+                <span className="cp-stack cp-name">
+                  <span data-off={found[i] || undefined}>{moment.rule}</span>
+                  <span data-off={!found[i] || undefined} className="cp-in">{moment.label}</span>
+                </span>
+                <span className="cp-stack cp-state" id={`cp-state-${moment.id}`}>
+                  <span data-off={found[i] || undefined} className="cp-listening">Listening</span>
+                  <span data-off={!found[i] || undefined} className="lp-chip cp-in" data-status={moment.status}>{STATUS_LABEL[moment.status]}</span>
+                </span>
+              </button>
+            </li>)}
+          </ul>
+          <div className="cp-reason">
+            {MOMENTS.map((moment, i) => <p key={moment.id} data-off={active !== i || undefined} aria-hidden={active !== i || undefined}>
               <span data-off={!found[i] || undefined}>{moment.rule} </span>{moment.why}
-            </p>
-          </li>)}
-        </ul>
+            </p>)}
+          </div>
+        </div>
       </div>
     </div>
   </section>;

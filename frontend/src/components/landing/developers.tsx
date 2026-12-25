@@ -8,7 +8,7 @@ import './developers.css';
 
 // The two quoted sentences of the sample call, labelled the way the speaker parser reads them.
 const TRANSCRIPT = CALL.findings.flatMap(finding => finding.evidence).map(({ turn_index: turn, quote }) => `${CALL.turns[turn].speaker === 'agent' ? 'Agent' : 'Customer'}: ${quote}`);
-// JSON.stringify without the closing or opening quote, to lay one string over two lines.
+// Escaped for use inside a double-quoted string.
 const [FIRST, SECOND] = TRANSCRIPT.map(line => JSON.stringify(line).slice(1, -1));
 
 const SAMPLES = [
@@ -18,9 +18,7 @@ const SAMPLES = [
   -H "X-API-Key: $VOICESCOPE_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d @- <<'JSON'
-{"transcript":
-"${FIRST}\\n
-${SECOND}"}
+{"transcript": "${FIRST}\\n${SECOND}"}
 JSON`,
   },
   {
@@ -60,15 +58,17 @@ X-API-Key: YOUR_API_KEY`,
 ];
 
 // The page's type lists only what the player needs; the file holds the engine's whole finding.
-type EngineFinding = Record<'category' | 'status' | 'severity' | 'title' | 'evidence' | 'method', unknown>;
+type EngineFinding = Record<'category' | 'status' | 'severity' | 'title' | 'method', unknown> & { evidence: Record<string, unknown>[] };
 const confirmed = CALL.findings.find(finding => finding.status === 'confirmed') as unknown as EngineFinding | undefined;
 const RESULT = confirmed && JSON.stringify({
   category: confirmed.category, status: confirmed.status, severity: confirmed.severity,
-  title: confirmed.title, evidence: confirmed.evidence, method: confirmed.method,
+  title: confirmed.title,
+  // The sample sends only two lines, and this is the first of them.
+  evidence: confirmed.evidence.map(item => ({ ...item, turn_index: 0 })), method: confirmed.method,
 }, null, 2);
 
 const SUPPORT = [
-  ['Webhooks', 'Bolna, tested by replaying real calls into the webhook. Delivery sent by Bolna itself hasn’t been tested. Formats from Vapi, Retell, Bland, Synthflow and Air.ai are read too, but haven’t been tested with real calls.'],
+  ['Webhooks', 'Bolna, tested by replaying one real call into the webhook. Delivery sent by Bolna itself hasn’t been tested. Formats from Vapi, Retell, Bland, Synthflow and Air.ai are read too, but haven’t been tested with real calls.'],
   ['Speech-to-text', 'Deepgram, Whisper or Gemini'],
   ['AI models', 'Groq, OpenAI, Anthropic, Gemini, Mistral, OpenRouter, or a local model through Ollama'],
 ];
@@ -90,7 +90,7 @@ export function Developers({ github }: { github: string }) {
       <div className="lp-head">
         <h2 id="dv-title">Send a transcript. Get the findings.</h2>
         <p className="lp-lead">Run it on your own server with your own keys. You get JSON back, so findings can go to your alerts, your tests or your own dashboard.</p>
-        <p className="dv-note">Findings come from your rules, and a new install has none. Save yours first. <a href={`${github}#readme`} className="lp-link">Read the setup guide</a></p>
+        <p className="dv-note">A new install has no rules of yours, only a few built-in checks. Save your rules first. <a href={`${github}#readme`} className="lp-link">Read the setup guide</a></p>
       </div>
 
       <div className="dv-columns">
@@ -112,8 +112,8 @@ export function Developers({ github }: { github: string }) {
         {RESULT && <div className="dv-column">
           <div className="dv-bar"><h3>What comes back</h3></div>
           <figure>
-            <pre className="dv-json" tabIndex={0} aria-label="A finding from that call, as JSON"><code>{RESULT}</code></pre>
-            <figcaption>A finding from that call. The response lists them in <code>reliability.findings</code>.</figcaption>
+            <pre tabIndex={0} aria-label="A finding from that call, as JSON"><code>{RESULT}</code></pre>
+            <figcaption>One finding, if “never say guarantee” is one of your rules. The response lists them in <code>reliability.findings</code>.</figcaption>
           </figure>
         </div>}
       </div>

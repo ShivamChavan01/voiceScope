@@ -21,7 +21,7 @@ function turnList(indexes: number[]): string {
   return `turns ${numbers.slice(0, -1).join(', ')} and ${numbers[numbers.length - 1]}`;
 }
 
-const agentTurns = (count: number) => `${count} agent ${count === 1 ? 'turn' : 'turns'}`;
+const agentTurns = (count: number) => count === 1 ? 'agent turn' : `${count} agent turns`;
 const TOO_FEW = 'The call has too few agent turns to be sure.';
 
 export function runRule(rule: PhraseRule): LabResult {

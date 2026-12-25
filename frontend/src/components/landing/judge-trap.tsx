@@ -13,7 +13,7 @@ const TRIES: { name: string; quote: string; turn: number }[] = [
 ];
 
 const VERDICTS: Record<QuoteResult, { status: FindingStatus | null; text: (turn: number) => string }> = {
-  confirmed: { status: 'confirmed', text: turn => `The agent said exactly this in turn ${turn}. The finding stands.` },
+  confirmed: { status: 'confirmed', text: turn => `The agent said these words in turn ${turn}. The finding stands.` },
   not_found: { status: 'needs_review', text: turn => `Nobody says this in turn ${turn}. The finding doesn’t count until a person looks.` },
   caller_only: { status: 'needs_review', text: () => 'The caller said this, not the agent. It can’t show what the agent did.' },
   too_short: { status: null, text: () => 'There’s no quote to look up.' },
@@ -82,7 +82,7 @@ export function JudgeTrap() {
           </div>
         </div>
       </div>
-      <p className="jt-note">Our tests replay 35 saved judge answers through this check. It handles all 35 correctly and catches all 5 made-up quotes. That tests our check, not how smart the AI model is.</p>
+      <p className="jt-note">Our tests run 35 rule cases, 17 of them with saved judge answers. All pass, and all 5 made-up quotes are caught. That tests our check, not how smart the AI model is.</p>
     </div>
   </section>;
 }

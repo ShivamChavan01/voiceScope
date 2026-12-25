@@ -19,7 +19,7 @@ export function Sidebar() {
     <nav className="sidebar">
       {/* Logo */}
       <Link href="/" className="sidebar-brand" aria-label="VoiceScope home">
-        <span className="sidebar-mark" aria-hidden="true">V</span>
+        <span className="brand-mark" aria-hidden="true" />
         <span className="sidebar-brand-name">VoiceScope</span>
       </Link>
 

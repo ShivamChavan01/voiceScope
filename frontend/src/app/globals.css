@@ -114,7 +114,7 @@
 .sidebar-nav-label { font-size: 14px; font-weight: 500; line-height: 1.4; font-family: var(--font-sans); }
 .sidebar { display: flex; flex-direction: column; gap: 2px; padding: 18px 12px; background: var(--sidebar); border-right: 1px solid var(--sidebar-border); }
 .sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 18px; font-size: 15px; font-weight: 700; }
-.sidebar-mark { width: 26px; height: 26px; border-radius: 7px; background: var(--primary); color: var(--primary-foreground); display: grid; place-items: center; font-size: 13px; font-weight: 800; flex-shrink: 0; }
+.brand-mark { flex: none; display: inline-block; width: 34px; aspect-ratio: 1048 / 710; background: url("./icon.svg") center / contain no-repeat; }
 @media (max-width: 900px) {
   .app { grid-template-columns: 72px minmax(0, 1fr); }
   .sidebar { padding: 12px 6px; }
@@ -600,7 +600,12 @@ select.filter-input { appearance: none; background-image: url("data:image/svg+xm
   .review-stat > span { line-height: 1.7; }
   .review-stat > strong { font-size: 27px; }
   .review-operational { align-items: flex-start; flex-direction: column; gap: 10px; }
-  .review-calls-table { min-width: 740px; }
+  /* On a phone each call is a card: the title, then its result, source and length. */
+  .review-calls-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .review-calls-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 14px 16px; }
+  .review-calls-table tbody tr + tr { border-top: 1px solid var(--border); }
+  .review-calls-table td { display: block; padding: 0; border: 0; }
+  .review-calls-table td:first-child { flex: 1 0 100%; min-width: 0; overflow-wrap: anywhere; }
   .review-upload { padding: 18px; align-items: flex-start; gap: 12px; }
   .review-upload-action { display: none; }
   .review-toolbar { flex-wrap: wrap; }
@@ -775,6 +780,7 @@ select.filter-input { appearance: none; background-image: url("data:image/svg+xm
 .start-head p { font-size: 13.5px; color: #697386; margin-top: 4px; max-width: 620px; }
 .start-steps { list-style: none; display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 14px; padding: 0; margin: 0; }
 .start-steps > li { display: flex; gap: 12px; padding: 14px; border-radius: 10px; background: #F7F9FC; min-width: 0; }
+.start-steps > li > div { min-width: 0; flex: 1; }
 .start-steps strong { display: block; font-size: 14px; color: #1A1F36; }
 .start-steps p { font-size: 13px; color: #697386; margin: 4px 0 8px; line-height: 1.5; }
 .start-steps code { font-family: var(--font-mono); font-size: 12px; background: #EEF0FF; color: #4338CA; padding: 1px 5px; border-radius: 4px; }
