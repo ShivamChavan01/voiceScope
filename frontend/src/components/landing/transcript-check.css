@@ -1,1 +1,14 @@
-/* TranscriptCheck */
+.tc-lines { margin: clamp(44px, 5.5vw, 76px) 0 0; border-bottom: 1px solid var(--line); }
+.tc-lines > div { display: grid; grid-template-columns: 190px minmax(0, 1fr); align-items: baseline; gap: 8px 32px; padding: clamp(20px, 2.6vw, 34px) 0; border-top: 1px solid var(--line); }
+.tc-lines dd { margin: 0; font-size: clamp(26px, 4vw, 56px); line-height: 1.25; font-weight: 560; letter-spacing: -.035em; }
+.tc-slot { display: inline-grid; justify-items: center; vertical-align: baseline; }
+.tc-slot > span { grid-area: 1 / 1; }
+.tc-slot > span + span { visibility: hidden; }
+.tc-story { max-width: 34em; margin-top: 30px; font-size: clamp(18px, 1.55vw, 21px); line-height: 1.5; }
+.tc-more { max-width: 46em; margin-top: 14px; color: var(--text); }
+.tc-more a { color: var(--ink); }
+
+@media (max-width: 900px) {
+  .tc-lines > div { grid-template-columns: minmax(0, 1fr); }
+  .tc-more a { display: inline-block; padding: 10px 0; }
+}

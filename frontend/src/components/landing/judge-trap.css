@@ -1,1 +1,66 @@
-/* JudgeTrap */
+.jt { background: var(--bad-wash); }
+
+.jt-dare { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 40px; margin-top: clamp(44px, 5.4vw, 72px); }
+.jt .jt-dare h3 { font-size: clamp(38px, 4.6vw, 62px); line-height: 1; letter-spacing: -.045em; }
+.jt-tries { display: flex; flex-wrap: wrap; gap: 8px; }
+.jt-tries .lp-try { min-height: 46px; padding: 0 18px; font-size: 16px; background: #FFFFFF; color: var(--ink); box-shadow: 0 1px 2px rgba(26, 31, 54, .14); }
+.jt-tries .lp-try:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.jt-tries .lp-try[aria-pressed='true'] { background: var(--ink); color: #FFFFFF; box-shadow: none; }
+
+.jt-panel { margin-top: 24px; overflow: hidden; }
+.jt-part { padding: 24px 18px; }
+.jt-says { font-size: 17px; color: var(--quiet); }
+.jt-says select { min-height: 44px; margin-left: 4px; padding: 0 34px 0 12px; border: 1.5px solid #AEB7C5; border-radius: 10px; appearance: none; background: #FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231A1F36' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.jt-says select:hover { border-color: var(--ink); }
+
+/* The quote is the thing you play with, so it is huge. */
+.jt-quote { --reserve: 150px; position: relative; margin-top: 18px; padding: 0 .8em; font-size: 30px; line-height: 1.25; font-weight: 640; letter-spacing: -.035em; }
+.jt-quote > div, .jt-quote textarea { box-sizing: border-box; font: inherit; letter-spacing: inherit; white-space: pre-wrap; overflow-wrap: break-word; }
+.jt-quote > div { position: relative; min-height: var(--reserve); padding-bottom: 2px; }
+.jt-quote > div span { visibility: hidden; }
+.jt-quote i { position: absolute; font-style: normal; font-size: 1.9em; line-height: .9; color: var(--bad); }
+.jt-quote i:first-child { left: -.42em; top: -.02em; }
+.jt-quote i:last-child { display: inline-block; position: relative; width: 0; height: 0; line-height: 0; top: .34em; left: .04em; vertical-align: baseline; white-space: nowrap; }
+.jt-quote textarea { position: absolute; top: 0; left: .8em; width: calc(100% - 1.6em); height: 100%; margin: 0; padding: 0; border: 0; border-radius: 6px; resize: none; overflow: hidden; background: transparent; color: var(--ink); caret-color: var(--accent); text-decoration: underline; text-decoration-color: #B9BCF5; text-decoration-thickness: 2px; text-underline-offset: .22em; }
+/* One focus ring around the words and both quote marks. */
+.lp .jt-quote textarea:focus-visible { outline: 0; }
+.jt-quote:has(textarea:focus-visible) { outline: 3px solid var(--accent); outline-offset: 8px; border-radius: 6px; }
+.jt-quote textarea:hover { text-decoration-color: var(--accent); }
+/* A long quote gets smaller type, so it stays inside the space already held. */
+.jt-quote[data-long='true'] { font-size: 20px; }
+.jt-hint { margin-top: 10px; font-size: 15px; color: var(--quiet); }
+
+.jt-stack { display: grid; grid-template-columns: minmax(0, 1fr); }
+.jt-stack > * { grid-area: 1 / 1; min-width: 0; }
+.jt-stack > [data-hidden='true'] { visibility: hidden; }
+.jt-real { border-top: 1px solid var(--line); }
+.jt-turn { margin-top: 12px; font-size: 24px; line-height: 1.5; font-weight: 500; letter-spacing: -.025em; color: var(--text); }
+.jt-turn > span { color: var(--quiet); }
+.jt-turn .lp-mark { color: var(--ink); }
+
+.jt-verdict { background: var(--tint); }
+.jt-verdict[data-status='confirmed'] { background: var(--bad-bg); }
+.jt-verdict[data-status='needs_review'] { background: var(--hold-bg); }
+.jt-verdict > div { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; align-content: center; gap: 12px; }
+.jt .jt-verdict .lp-chip { min-height: 48px; padding: 0 18px; border-radius: 10px; font-size: 24px; letter-spacing: -.025em; background: var(--bad-ink); color: #FFFFFF; }
+.jt .jt-verdict .lp-chip[data-status='needs_review'] { background: var(--hold-ink); }
+.jt-verdict [role='status'] .lp-chip { animation: jt-stamp 220ms cubic-bezier(.2, 1.6, .4, 1); }
+.jt-verdict p { font-size: 20px; line-height: 1.45; font-weight: 560; letter-spacing: -.015em; }
+@keyframes jt-stamp { from { transform: scale(1.35) rotate(-3deg); } }
+
+.jt-note { max-width: 46em; margin-top: 22px; font-size: 16px; color: var(--text); }
+
+@media (min-width: 620px) {
+  .jt-part { padding: 32px 36px; }
+  .jt-quote { --reserve: 112px; font-size: 44px; }
+  .jt-quote[data-long='true'] { font-size: 29px; }
+  .jt-turn { font-size: 30px; }
+}
+@media (min-width: 940px) {
+  .jt-part { padding: 36px 48px; }
+  .jt-quote { --reserve: 138px; font-size: 54px; margin-top: 24px; }
+  .jt-quote[data-long='true'] { font-size: 36px; }
+  .jt-verdict > div { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 24px; }
+  .jt .jt-verdict .lp-chip { grid-column: 1; }
+  .jt-verdict p { grid-column: 2; font-size: 22px; }
+}

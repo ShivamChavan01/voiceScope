@@ -1,1 +1,49 @@
-/* RuleLab */
+.rl { background: var(--tint); }
+.rl-panel { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: clamp(36px, 4.4vw, 56px); }
+.rl-rule { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; padding: 22px 18px 28px; }
+.rl-call.lp-turns { align-content: center; padding: 26px 18px 30px; border-top: 1px solid var(--line); }
+
+/* Every variant sits in one cell, so switching kinds never moves anything. */
+.rl .lp-seg button { min-height: 44px; }
+
+.rl-stack { display: grid; grid-template-columns: minmax(0, 1fr); justify-self: stretch; }
+.rl-stack > * { grid-area: 1 / 1; min-width: 0; }
+.rl-stack > [data-hidden='true'] { visibility: hidden; }
+
+.rl-sentence { margin-top: 26px; font-size: 26px; line-height: 1.85; font-weight: 560; letter-spacing: -.025em; }
+.rl-blank { box-sizing: border-box; display: inline-block; vertical-align: baseline; field-sizing: content; max-width: 100%; min-width: 3.2em; min-height: 44px; margin: 0 1px; padding: 0 6px; border: 0; border-bottom: 2px solid var(--accent); border-radius: 6px 6px 0 0; background: var(--wash); color: var(--accent-ink); font: inherit; line-height: 1.4; letter-spacing: inherit; cursor: text; text-align: center; }
+/* The comma stays with its blank; a long phrase still fits the column. */
+.rl-keep { display: inline-flex; align-items: baseline; max-width: 100%; vertical-align: baseline; }
+.rl-keep > .rl-blank { min-width: 0; flex: 0 1 auto; }
+.rl-blank:hover { background: #E2E5FF; }
+.rl-turns { appearance: none; min-width: 0; padding-right: 36px; background: var(--wash) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%234338CA' stroke-width='2'%3E%3Cpath d='M1 1.5l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; cursor: pointer; }
+.rl-turns:hover { background-color: #E2E5FF; }
+.rl-turns option { font-size: 17px; color: var(--ink); background: #FFFFFF; }
+.rl-hint { margin-top: 14px; font-size: 15px; color: var(--quiet); }
+
+.rl-tries { display: flex; flex-wrap: wrap; align-content: start; align-items: center; gap: 8px; margin-top: 12px; }
+.rl-tries > span { margin-right: 2px; font-size: 15px; font-weight: 500; color: var(--quiet); }
+.rl-tries .lp-try { display: inline-flex; align-items: center; min-height: 44px; }
+
+.rl-result { margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--line); }
+.rl-result p { margin-top: 12px; font-size: 19px; line-height: 1.5; }
+.rl-result p[data-empty='true'] { margin-top: 0; color: var(--quiet); }
+
+.rl-call em { font-style: normal; font-weight: 620; color: var(--ink); }
+.rl-call .lp-turn > p { box-shadow: inset 0 0 0 1px transparent; }
+.rl-call .lp-turn[data-quiet='true'] > p { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--quiet); }
+.rl-note { margin-top: 22px; font-size: 16px; color: var(--text); }
+
+@media (max-width: 460px) {
+  .rl .lp-seg { justify-self: stretch; }
+  .rl .lp-seg button { white-space: nowrap; }
+}
+@media (min-width: 620px) {
+  .rl-rule, .rl-call.lp-turns { padding: 34px; }
+  .rl-sentence { font-size: 30px; }
+}
+@media (min-width: 940px) {
+  .rl-panel { grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); }
+  .rl-rule { padding: 36px 40px 40px; }
+  .rl-call.lp-turns { border-top: 0; border-left: 1px solid var(--line); padding: 36px 36px 40px; }
+}

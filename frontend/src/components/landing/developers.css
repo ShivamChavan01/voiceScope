@@ -1,1 +1,52 @@
-/* Developers */
+.dv { --dv-soft: #C3C9D9; --dv-line: #353B55; --dv-code: #10142A; --dv-focus: #A5A8F0; background: var(--ink); color: #FFFFFF; }
+.dv .lp-lead { color: var(--dv-soft); }
+.lp .dv :is(a, button, pre):focus-visible { outline-color: var(--dv-focus); }
+.dv-note { margin-top: 18px; color: var(--dv-soft); }
+.dv-note a { color: #FFFFFF; text-decoration-color: var(--dv-focus); white-space: nowrap; }
+.dv-note a:hover { color: var(--dv-focus); }
+
+.dv-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px 32px; margin-top: clamp(40px, 4.5vw, 60px); }
+.dv-column { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.dv-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.dv-tabs { background: #2A3049; }
+.dv-tabs button { color: var(--dv-soft); }
+.dv-tabs button:hover { color: #FFFFFF; }
+.dv-tabs button[aria-selected='true']:hover { color: var(--ink); }
+.dv .copy-button { flex: none; min-height: 44px; padding: 0 14px; gap: 7px; border-color: var(--dv-line); border-radius: 9px; background: transparent; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 560; }
+.dv .copy-button:hover { background: #2A3049; }
+.dv .copy-button svg { width: 15px; height: 15px; }
+.dv .copy-button span { min-width: 3.6em; text-align: left; }
+
+.dv-stack { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); }
+.dv-panel { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.dv-panel[aria-hidden='true'] { visibility: hidden; }
+.dv pre { margin: 0; overflow-x: auto; padding: 20px 22px; border-radius: 14px; background: var(--dv-code); color: #E3E8EE; font: 14px/1.7 var(--font-geist-mono), ui-monospace, monospace; scrollbar-color: #4A5170 transparent; scrollbar-width: thin; }
+.dv code { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 14px; }
+.dv figure { flex: 1; display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.dv figure pre { flex: 1; }
+/* The reply is for reading, so a long quote wraps instead of being cut off. */
+.dv pre.dv-json { white-space: pre-wrap; overflow-wrap: anywhere; }
+.dv figcaption { color: var(--dv-soft); font-size: 15px; }
+
+.dv-support { margin: clamp(48px, 5vw, 68px) 0 0; border-bottom: 1px solid var(--dv-line); }
+.dv-support > div { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 4px 32px; padding: 18px 0; border-top: 1px solid var(--dv-line); }
+.dv-support dt { font-weight: 640; }
+.dv-support dd { max-width: 46em; margin: 0; color: var(--dv-soft); }
+
+@media (min-width: 960px) {
+  .dv-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .dv-tabs button { min-height: 44px; }
+  .dv-note a { display: inline-block; padding: 10px 0; }
+}
+@media (max-width: 700px) {
+  .dv-support > div { grid-template-columns: minmax(0, 1fr); }
+  .dv pre { padding: 16px; }
+}
+@media (max-width: 460px) {
+  .dv-tabs { flex: 1; }
+  .dv .copy-button { padding: 0 10px; }
+  .dv .copy-button span { min-width: 0; }
+  .dv .copy-button svg { display: none; }
+}
