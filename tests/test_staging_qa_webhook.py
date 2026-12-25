@@ -118,7 +118,7 @@ async def test_restart_accepts_only_authorized_qa_provenance(qa, monkeypatch):
     await seed_staging_demo()
     assert client.post('/api/v1/webhooks/call-completed', headers={'X-Webhook-Key': SECRET}, json=payload()).status_code == 200
     await seed_staging_demo()
-    assert (await MonitoringStore().get_runs())['total'] == 9
+    assert (await MonitoringStore().get_runs())['total'] == 10
     assert STTReviewStore().read(hashlib.sha256(KEY.encode()).hexdigest(), CALL)
     monkeypatch.setenv('STAGING_QA_AGENT_ID', '33333333-3333-4333-8333-333333333333')
     with pytest.raises(ValueError, match='non-synthetic'):

@@ -24,7 +24,7 @@ const QUESTIONS = [
   ['If it finds nothing, was the call perfect?', 'No. It means your rules and the few built-in checks caught nothing. A rule you didn’t write can’t be checked.'],
   ['If the quote is real, is the AI judge right?', 'Not always. A real quote proves the words were said. You still read them and decide if they break your rule.'],
   ['Can it tell if the refund was really sent?', 'No. It only sees the call. If the agent says the money is on its way, VoiceScope can’t check your payment system.'],
-  ['Which languages work?', 'Phrase rules are built for languages that put spaces between words. Languages with vowel marks, such as Hindi, can match the wrong words, and Chinese, Japanese and Thai won’t match reliably. For the AI judge, it depends on the model you connect.'],
+  ['Which languages work?', 'Phrase rules work in languages that put spaces between words, including Hindi. Chinese, Japanese and Thai won’t match reliably. For the AI judge, it depends on the model you connect.'],
   ['Where does my call data go?', 'Calls and findings stay in your own database. Transcripts go to the AI model you connect, and recordings go to the speech-to-text service you pick.'],
   ['What does it cost?', 'VoiceScope is free and open source. You pay for the AI model and speech-to-text you connect to it.'],
   ['Can my whole company use one install?', 'One team can. There are no separate accounts or permission levels yet, so everyone who signs in sees every call.'],

@@ -22,14 +22,26 @@ _QUOTE_TRANSLATION = str.maketrans({
     '‘': "'", '’': "'", '‚': "'", '‛': "'",
     '“': '"', '”': '"', '„': '"', '‟': '"',
 })
-_DASHES = re.compile(r'[\u2010-\u2015\u2212]+')
-_PUNCTUATION = re.compile(r"[^\w\s']", re.UNICODE)
+_DASHES = re.compile(r'[\u2010-\u2015]+')
+# A sign or a decimal point changes the number, so "-100" and "1.5" keep theirs.
+_SIGNED_CURRENCY = re.compile(r'-[$€£¥₹](?=\d)')
+_MEANINGFUL = re.compile(r'(?<!\w)-(?=\d)|(?<=\d)[.,](?=\d)')
+
+
+def _is_word(char: str) -> bool:
+    # Combining marks count: Hindi vowel signs are part of the word, not punctuation.
+    return char.isalnum() or char == '_' or unicodedata.category(char)[0] == 'M'
 
 
 def normalize_text(text: str) -> str:
     text = unicodedata.normalize('NFKC', text).translate(_QUOTE_TRANSLATION)
-    text = _DASHES.sub(' ', text).lower()
-    return ' '.join(_PUNCTUATION.sub(' ', text).split())
+    text = _DASHES.sub(' ', text.replace('\u2212', '-')).lower()
+    text = _SIGNED_CURRENCY.sub('-', text)
+    keep = {match.start() for match in _MEANINGFUL.finditer(text)}
+    return ' '.join(''.join(
+        char if index in keep or _is_word(char) or char.isspace() or char == "'" else ' '
+        for index, char in enumerate(text)
+    ).split())
 
 
 def phrase_in(text: str, phrase: str) -> bool:
@@ -37,7 +49,19 @@ def phrase_in(text: str, phrase: str) -> bool:
     normalized_phrase = normalize_text(phrase)
     if not normalized_phrase:
         return False
-    return re.search(r'(?<!\w)' + re.escape(normalized_phrase) + r'(?!\w)', normalized_text) is not None
+    start = normalized_text.find(normalized_phrase)
+    while start >= 0:
+        before = normalized_text[:start]
+        after = normalized_text[start + len(normalized_phrase):]
+        # A match may not start or end inside a word, or cut the sign or decimals off a number.
+        cut_start = before and (_is_word(before[-1]) or (
+            normalized_phrase[0].isdigit() and (before[-1] == '-' or re.search(r'\d[.,]$', before))))
+        cut_end = after and (_is_word(after[0]) or (
+            normalized_phrase[-1].isdigit() and re.match(r'[.,]\d', after)))
+        if not cut_start and not cut_end:
+            return True
+        start = normalized_text.find(normalized_phrase, start + 1)
+    return False
 
 
 def _template_finding(rule: PolicyRule, title: str, explanation: str, evidence: list,

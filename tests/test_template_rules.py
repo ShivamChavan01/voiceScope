@@ -92,3 +92,19 @@ def test_ai_judge_rules_ignored_by_sync_evaluator():
     report = evaluate_reliability([turn('Hello.')], [rule('ai_judge', {})])
     assert 'custom' not in report.checked_rule_ids
     assert all(snapshot.id != 'custom' for snapshot in report.policy_snapshots)
+
+
+def test_a_quote_cannot_drop_the_sign_or_decimals_of_a_number():
+    assert not phrase_in('The balance is -100 dollars.', 'balance is 100')
+    assert not phrase_in('The balance is \u2212$100.', 'balance is 100')
+    assert not phrase_in('That costs $1.5 today.', 'costs 1 5')
+    assert not phrase_in('That costs 1.5 dollars.', 'costs 1')
+    assert phrase_in('The balance is -100 dollars.', 'balance is -100')
+    assert phrase_in('You owe 100.', 'owe 100')
+    assert phrase_in('Call between 100-200.', '200')
+
+
+def test_hindi_vowel_signs_are_part_of_the_word():
+    assert not phrase_in('\u092e\u0947\u0930\u093e \u0926\u093f\u0928', '\u0926\u093e\u0928')
+    assert not phrase_in('\u0915\u0940', '\u0915')
+    assert phrase_in('\u092e\u0947\u0930\u093e \u0926\u093f\u0928', '\u0926\u093f\u0928')

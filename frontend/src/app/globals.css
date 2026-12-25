@@ -602,6 +602,8 @@ select.filter-input { appearance: none; background-image: url("data:image/svg+xm
   .review-operational { align-items: flex-start; flex-direction: column; gap: 10px; }
   /* On a phone each call is a card: the title, then its result, source and length. */
   .review-calls-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .review-calls-table, .review-calls-table tbody { display: block; width: 100%; }
+  .review-calls-table td, .review-calls-table td * { white-space: normal; }
   .review-calls-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 14px 16px; }
   .review-calls-table tbody tr + tr { border-top: 1px solid var(--border); }
   .review-calls-table td { display: block; padding: 0; border: 0; }
