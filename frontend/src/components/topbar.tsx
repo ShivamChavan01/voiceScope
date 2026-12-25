@@ -4,8 +4,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const PAGE_TITLES: Record<string, string> = {
-  "/": "Overview",
+  "/overview": "Overview",
   "/runs": "Calls",
+  "/benchmark": "Benchmark",
   "/settings": "Settings",
 };
 

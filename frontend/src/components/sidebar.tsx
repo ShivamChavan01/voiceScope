@@ -6,7 +6,7 @@ import { LayoutGrid, List, Settings, User, Gauge } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { href: "/", label: "Overview", icon: LayoutGrid },
+  { href: "/overview", label: "Overview", icon: LayoutGrid },
   { href: "/runs", label: "Calls", icon: List },
   { href: "/benchmark", label: "Benchmark", icon: Gauge },
   { href: "/settings", label: "Settings", icon: Settings },
@@ -18,17 +18,14 @@ export function Sidebar() {
   return (
     <nav className="sidebar">
       {/* Logo */}
-      <div className="sidebar-brand">
+      <Link href="/" className="sidebar-brand" aria-label="VoiceScope home">
         <span className="sidebar-mark" aria-hidden="true">V</span>
         <span className="sidebar-brand-name">VoiceScope</span>
-      </div>
+      </Link>
 
       {/* Nav buttons */}
       {navItems.map((item) => {
-        const isActive =
-          item.href === "/"
-            ? pathname === "/"
-            : pathname.startsWith(item.href);
+        const isActive = pathname.startsWith(item.href);
         return (
           <Link
             key={item.href}
