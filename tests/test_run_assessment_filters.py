@@ -146,6 +146,7 @@ async def test_equal_timestamp_rows_have_stable_order_across_filtered_pages(seed
     store, _ = seeded
     with store._sqlite_conn() as conn:
         conn.execute("UPDATE runs SET created_at='2026-11-02 12:00:00'")
+        conn.commit()
     first = await store.get_runs(limit=1, assessment='policy_matches')
     second = await store.get_runs(limit=1, offset=1, assessment='policy_matches')
     ids = [first['runs'][0]['run_id'], second['runs'][0]['run_id']]

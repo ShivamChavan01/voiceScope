@@ -58,20 +58,20 @@ test('call summary explains absent policy configuration once and preserves the r
 
 test('missing assessments and failed processing remain explicit without blaming policy configuration', () => {
   const html = render(CallSummary, { run_id: 'legacy', status: 'failed' });
-  assert.match(html, /Not assessed/);
+  assert.match(html, /Not checked/);
   assert.match(html, /Processing failed/);
   assert.doesNotMatch(html, /No supported company policies|Set up policies/);
   assert.match(render(CallSummary, { ...base, run_id: 'demo-example' }), /Synthetic scenario/);
   const checked = { ...base, status: 'completed', evaluation: { reliability: { ...report, status: 'assessed', checked_rule_ids: ['stored-rule'] } } };
   assert.doesNotMatch(render(CallSummary, checked), /No supported company policies|Policy checks unavailable/);
-  assert.match(render(CallSummary, checked), /No matches in 1 supported check/);
+  assert.match(render(CallSummary, checked), /Nothing flagged/);
 });
 
 const finding = { id: 'promise', category: 'unverified_claim', status: 'needs_review', severity: 'high', title: 'Refund completion claim', explanation: 'Successful tool evidence is missing.', evidence: [{ turn_index: 2, speaker_role: 'agent', role_source: 'transcript_label', quote: 'I completed the refund.' }], policy_id: null, missing_evidence: ['successful_tool_result'] };
 test('missing policy snapshots never hide recorded findings or their evidence', () => {
   const run = { ...base, evaluation: { reliability: { ...report, findings: [finding] } } };
   const summary = render(CallSummary, run);
-  assert.match(summary, /Needs evidence review/);
+  assert.match(summary, /Needs a look/);
   assert.doesNotMatch(summary, /Policy checks unavailable/);
   const html = render(FindingsPanel, run);
   for (const text of ['Refund completion claim', 'I completed the refund.', 'Turn 3', 'successful tool result', 'Needs review']) assert.ok(html.includes(text), text);
@@ -114,7 +114,7 @@ test('empty findings use one short state and keep assessment limits visible with
   assert.match(html, /<section class="review-limitations"><h3>Assessment scope and limitations<\/h3>/);
   assert.doesNotMatch(html, /More evidence is needed|0 recorded|<details[^>]*open/);
   assert.match(render(FindingsPanel, { status: 'completed' }), /No structured assessment stored/);
-  assert.match(render(ReviewBadge, base), /Insufficient evidence/);
+  assert.match(render(ReviewBadge, base), /Couldn’t check/);
 });
 
 test('authored hallucination fixture shows its provenance and exact turn evidence', () => {

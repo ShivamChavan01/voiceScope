@@ -582,19 +582,19 @@ export default function SettingsPage() {
   const [tab, setTab] = useState("policies");
 
   return (
-    <>
-      <div className="page-header">
-        <h1 className="page-title">Settings</h1>
-        <p className="page-subtitle">{readOnly ? "View fictional demo policies. Configuration is disabled." : "Configure providers, guardrails, alerts, and integrations"}</p>
-      </div>
+    <div className="settings-page">
+      <div className="review-page-header"><div>
+        <h1 className="page-title">{readOnly ? "Rules" : "Settings"}</h1>
+        <p className="page-subtitle">{readOnly ? "What every call gets checked against. These are made up, and you can’t change them in the demo." : "Your rules, providers, alerts and integrations."}</p>
+      </div></div>
 
-      <div className="settings-tabs">
-        {(readOnly ? ["policies"] : ["policies", "integrations", "providers", "guardrails", "alerts", "schemas", "cohorts", "knowledge"]).map((t) => (
+      {!readOnly && <div className="settings-tabs">
+        {["policies", "integrations", "providers", "guardrails", "alerts", "schemas", "cohorts", "knowledge"].map((t) => (
           <button key={t} className={`settings-tab ${tab === t ? "active" : ""}`} onClick={() => setTab(t)}>
             {t === "knowledge" ? "Reference knowledge" : t.charAt(0).toUpperCase() + t.slice(1)}
           </button>
         ))}
-      </div>
+      </div>}
 
       {tab === "policies" && <PolicyRulesPanel />}
       {tab === "integrations" && <IntegrationsTab />}
@@ -604,6 +604,6 @@ export default function SettingsPage() {
       {tab === "schemas" && <SchemasTab />}
       {tab === "cohorts" && <CohortsTab />}
       {tab === "knowledge" && <KnowledgeTab />}
-    </>
+    </div>
   );
 }

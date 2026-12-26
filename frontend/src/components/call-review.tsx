@@ -74,7 +74,7 @@ export function FindingsPanel({ run, onEvidence }: { run: Run; onEvidence: (turn
         <>
           {report.findings.length > 0 && <div className="review-section-heading"><h3>Policy findings</h3><span>{report.findings.length} recorded</span></div>}
           {report.findings.length === 0 && <section className="call-no-findings"><FileQuestion size={22} aria-hidden="true" /><h3>No policy findings recorded</h3><p>{report.status === 'assessed' && report.checked_rule_ids.length > 0 ? 'No configured rule matched. This does not establish overall compliance.' : 'Policy assessment is incomplete. This does not establish compliance.'}</p></section>}
-          {report.findings.map(finding => {
+          {[...report.findings].sort((a, b) => Number(b.status === 'confirmed') - Number(a.status === 'confirmed')).map(finding => {
             const policy = report.policy_snapshots.find(item => item.id === finding.policy_id);
             const method = finding.method ?? 'deterministic';
             const judge = finding.judge ?? null;

@@ -59,6 +59,10 @@ try {
   const open = async () => {
     await page.goto(`${base}/runs`);
     await page.getByRole('button', { name: `Review ${run.intent}`, exact: true }).click();
+    await page.getByText('How each rule was checked', { exact: true }).waitFor();
+    // Closed by default when there are findings, since they already sit beside their lines.
+    assert.equal(await page.locator('.call-detail').evaluate(element => element.open), report.findings.length === 0);
+    if (report.findings.length) await page.getByText('How each rule was checked', { exact: true }).click();
     await page.getByRole('region', { name: 'Call assessment' }).waitFor();
     assert.equal(await page.getByRole('tab', { name: 'Findings', exact: true }).getAttribute('aria-selected'), 'true');
     assert.deepEqual(await page.getByRole('tab').allTextContents(), ['Findings', 'Transcript', 'Speech diagnostics', 'STT quality', 'Evaluation checks']);
@@ -70,11 +74,18 @@ try {
   await open();
   assert.equal(await page.getByRole('link', { name: 'Calls', exact: true }).count(), 1);
   assert.equal(await page.getByRole('heading', { name: 'Calls', exact: true }).count(), 1);
+  // On a wide screen the call sits beside the list, and both stay usable.
+  assert.equal(await page.getByRole('dialog').getAttribute('aria-modal'), 'false');
+  await page.getByRole('button', { name: `Review ${run.intent}`, exact: true }).click({ trial: true });
+  // On a smaller one it covers the list and keeps the focus.
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.locator('[role=dialog][aria-modal=true]').waitFor();
   await page.getByRole('button', { name: 'Load recording', exact: true }).focus();
   await page.keyboard.press('Tab');
-  assert.equal(await page.getByRole('button', { name: 'Close drawer', exact: true }).evaluate(element => element === document.activeElement), true);
+  assert.equal(await page.getByRole('button', { name: 'Close call', exact: true }).evaluate(element => element === document.activeElement), true);
   await page.keyboard.press('Shift+Tab');
   assert.equal(await page.getByRole('button', { name: 'Load recording', exact: true }).evaluate(element => element === document.activeElement), true);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole('button', { name: 'Load recording', exact: true }).click();
   await page.getByText('The original recording could not be retrieved. It may have expired at the source.', { exact: true }).waitFor();
   missingAudio = false;
@@ -110,6 +121,7 @@ try {
   report.findings.push({ id: 'synthetic-claim', category: 'unverified_claim', status: 'needs_review', severity: 'medium', title: 'Synthetic finding', explanation: 'Fixture for navigation only.', evidence: [{ turn_index: 1, speaker_role: 'agent', role_source: 'transcript_label', quote: 'I can help you check the tracking.' }], policy_id: null, missing_evidence: ['tool_result'] });
   await open();
   await page.getByRole('tab', { name: 'Findings', exact: true }).click();
+  await page.getByText('How each rule was checked', { exact: true }).click();
   await page.getByRole('button', { name: /Turn 2/ }).click();
   await page.locator('[data-turn-index="1"].turn-highlighted').waitFor();
   report.findings.length = 0;

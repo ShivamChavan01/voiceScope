@@ -9,34 +9,34 @@ import './product-tour.css';
 const SCREENS = [
   {
     id: 'call', tab: 'One call', href: '/runs?call=demo-staging-landing', open: 'Open this call',
-    caption: 'Findings on one side, the conversation on the other. Every quote links to the line it came from.',
-    alt: 'A call review in VoiceScope. Policy findings are listed beside the conversation, where the refund guarantee and the request for a real person are highlighted.',
-    phoneAlt: 'A call review on a phone, showing the finding for “Never guarantee a refund” with the quoted sentence and the rule applied.',
+    caption: 'The whole conversation, with each broken rule sitting under the line that broke it.',
+    alt: 'One call in VoiceScope, open beside the call list. The refund guarantee is highlighted in the conversation with “Never guarantee a refund, broke a rule” right under it.',
+    phoneAlt: 'One call on a phone. The refund guarantee is highlighted in the conversation, with the rule it broke right under it.',
   },
   {
     id: 'list', tab: 'All calls', href: '/runs', open: 'Open the call list',
-    caption: 'Every call with its result. Filter to the ones that need a person.',
-    alt: 'The call list in VoiceScope, with search, two filters and each demo call’s assessment, such as “1 policy match” or “Not assessed”.',
+    caption: 'Every call with its result and the words behind it. Filter to the ones that need a person.',
+    alt: 'The call list in VoiceScope: what was said, the rule and a result for each demo call, such as “Broke 1 rule” or “Not checked”.',
     phoneAlt: 'The call list on a phone, with search, two filters and the first demo calls.',
   },
   {
     id: 'rules', tab: 'Your rules', href: '/settings', open: 'See the rules',
     caption: 'Each rule in its exact wording. A finding keeps the version of the rule it was checked against.',
-    alt: 'The policies page in VoiceScope, showing two made-up demo rules, their wording and their version numbers.',
-    phoneAlt: 'The policies page on a phone, showing two made-up demo rules and their version numbers.',
+    alt: 'The rules page in VoiceScope, showing two made-up demo rules, their wording and their version numbers.',
+    phoneAlt: 'The rules page on a phone, showing two made-up demo rules and their version numbers.',
   },
   {
     id: 'overview', tab: 'Overview', href: '/overview', open: 'Open the overview',
-    caption: 'How many calls came in, how many broke a rule, and how many need a second look. Demo calls are made up, so only the first number counts them.',
-    alt: 'The VoiceScope overview: 9 stored calls, counts for real calls only (all zero in this demo), and a table of recent calls.',
-    phoneAlt: 'The overview on a phone: 9 stored calls, three counts for real calls only, all zero in this demo.',
+    caption: 'How many calls broke a rule, which ones to open first, and which rules caught them.',
+    alt: 'The VoiceScope overview of 9 made-up demo calls: 4 broke a rule, 1 needs a look, 1 has nothing flagged and 3 were not checked. Below are the calls to open first and the rules behind them.',
+    phoneAlt: 'The overview on a phone: 4 calls broke a rule, 1 needs a look, 1 has nothing flagged and 3 were not checked.',
   },
 ];
 
-// Pixel sizes of the files in public/landing: 1160 x 740 at 2x and 390 x 620 at 3x.
+// Pixel sizes of the files in public/landing: 2320 x 1480 and 1170 x 1860.
 function Screen({ screen }: { screen: (typeof SCREENS)[number] }) {
-  const { props: { srcSet: phone } } = getImageProps({ src: `/landing/tour-${screen.id}-phone.webp`, alt: screen.phoneAlt, width: 1170, height: 1860, sizes: '(max-width: 460px) calc(100vw - 40px), 420px' });
-  const { props: desktop } = getImageProps({ src: `/landing/tour-${screen.id}.webp`, alt: screen.alt, width: 2320, height: 1480, sizes: '(max-width: 900px) calc(100vw - 40px), (max-width: 1224px) calc(100vw - 64px), 1160px' });
+  const { props: { srcSet: phone } } = getImageProps({ src: `/landing/app-${screen.id}-phone.webp`, alt: screen.phoneAlt, width: 1170, height: 1860, sizes: '(max-width: 460px) calc(100vw - 40px), 420px' });
+  const { props: desktop } = getImageProps({ src: `/landing/app-${screen.id}.webp`, alt: screen.alt, width: 2320, height: 1480, sizes: '(max-width: 900px) calc(100vw - 40px), (max-width: 1224px) calc(100vw - 64px), 1160px' });
   return <picture>
     {/* The alt text comes with the props; the narrow screen source shows the same view. */}
     <source media="(max-width: 699px)" srcSet={phone} sizes="(max-width: 460px) calc(100vw - 40px), 420px" width={1170} height={1860} />

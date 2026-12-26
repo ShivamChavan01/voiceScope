@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { FileCheck2, Plus } from 'lucide-react';
+import { ruleName } from '../lib/call-navigation';
 import { useReadOnlyDemo } from './demo-access';
 import { deletePolicyRule, getPolicyRules, savePolicyRule } from '@/lib/api';
 import type { PolicyConfig, PolicyKind, PolicyRule, PolicySeverity } from '@/lib/reliability';
@@ -521,25 +522,20 @@ export function PolicyRulesPanel({
 
   return (
     <div className="review-stack">
-      <div className="review-section-heading">
+      {!readOnly && <div className="review-section-heading">
         <div>
           <h2>Supported policy checks</h2>
-          <p className="review-description">
-            {readOnly ? 'Fictional rules used by the fixed synthetic scenarios.' : 'Activate a rule only when it reflects your company’s actual policy.'}
-          </p>
+          <p className="review-description">Activate a rule only when it reflects your company’s actual policy.</p>
         </div>
-        {!readOnly && (
-          <button className="btn btn-primary" onClick={() => { setError(null); setDraft(createPolicyDraft()); }}>
-            <Plus size={15} />Add policy
-          </button>
-        )}
-      </div>
+        <button className="btn btn-primary" onClick={() => { setError(null); setDraft(createPolicyDraft()); }}>
+          <Plus size={15} />Add policy
+        </button>
+      </div>}
       {!readOnly && (
         <div className="review-note">
           No fictional policy is applied automatically. Reference knowledge remains available separately. Changes apply to future evaluations; stored findings retain the policy text and version used at evaluation time.
         </div>
       )}
-      {readOnly && <p className="review-note">Read-only fictional demo policies. Changes are disabled.</p>}
       {error && (
         <div className="review-error" role="alert">
           <p>{error}</p>
@@ -573,7 +569,7 @@ export function PolicyRulesPanel({
           {rules.map(rule => (
             <article className="review-policy-item" key={rule.id}>
               <div className="review-section-heading">
-                <h3>{rule.title}</h3>
+                <h3>{readOnly ? ruleName(rule.title) : rule.title}</h3>
                 <span className={`source-label ${rule.enabled ? '' : 'source-synthetic'}`}>
                   {rule.enabled ? 'Enabled' : 'Disabled'}
                 </span>

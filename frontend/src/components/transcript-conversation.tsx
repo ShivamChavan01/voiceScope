@@ -10,7 +10,7 @@ type Props = {
 };
 
 // Marks only exact substring occurrences; overlapping quotes merge into one mark.
-function markQuotes(text: string, quotes: string[]) {
+export function markQuotes(text: string, quotes: string[], className = 'evidence-highlight') {
   const ranges: [number, number][] = [];
   for (const quote of quotes) {
     if (!quote) continue;
@@ -21,7 +21,7 @@ function markQuotes(text: string, quotes: string[]) {
   for (const [start, end] of ranges.sort((a, b) => a[0] - b[0])) {
     if (end <= done) continue;
     const from = Math.max(start, done);
-    parts.push(text.slice(done, from), <mark className="evidence-highlight" key={from}>{text.slice(from, end)}</mark>);
+    parts.push(text.slice(done, from), <mark className={className} key={from}>{text.slice(from, end)}</mark>);
     done = end;
   }
   parts.push(text.slice(done));

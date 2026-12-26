@@ -24,7 +24,7 @@ try {
  await page.goto(base+'/runs?call=demo-staging-hallucination');await page.getByText('Hand-labeled fixture',{exact:true}).waitFor();
  await page.getByRole('button',{name:/Turn 2 · Agent/}).click();await page.getByRole('tab',{name:'Transcript',exact:true}).waitFor();
  await page.screenshot({path:evidence+'/hallucination-evidence.png',fullPage:true});results.push('hand-labeled contradiction and evidence navigation');
- await page.goto(base+'/runs?call=demo-staging-policy');await page.getByText('Confirmed rule match',{exact:true}).waitFor();results.push('deterministic policy violation');
+ await page.goto(base+'/runs?call=demo-staging-policy');await page.getByText('How each rule was checked',{exact:true}).click();await page.getByText('Confirmed rule match',{exact:true}).waitFor();results.push('deterministic policy violation');
  await page.goto(base+'/runs?call=demo-staging-stt');await page.getByRole('tab',{name:'STT quality',exact:true}).click();
  await page.getByRole('heading',{name:'Synthetic STT demo',exact:true}).waitFor();await page.getByRole('heading',{name:'20.0%',exact:true}).waitFor();
  await page.getByText('Synthetic fixture disagreement · completed',{exact:true}).waitFor();await page.getByText(/This compares authored synthetic fixtures, not measured recognizer accuracy/).waitFor();

@@ -127,7 +127,7 @@ test('a published landing page opens only the page and its files', () => {
       assert.equal(get('/').status, 401);
     }
     process.env.PUBLIC_LANDING_DEMO_URL = 'https://demo.example';
-    for (const path of ['/', '/icon.svg', '/landing/call.mp3', '/_next/static/a.js', '/_next/image?url=%2Flanding%2Ftour-call.webp&w=640&q=75']) {
+    for (const path of ['/', '/icon.svg', '/landing/call.mp3', '/_next/static/a.js', '/_next/image?url=%2Flanding%2Fapp-call.webp&w=640&q=75']) {
       assert.equal(get(path), null, path);
     }
     for (const path of ['/overview', '/runs', '/settings', '/api/v1/runs', '/landing/../api/v1/runs', '/_next/static/%2e%2e/%2e%2e/api/v1/runs',

@@ -14,6 +14,19 @@ export function syntheticScenarioNote(id: string): string | null {
   return Object.hasOwn(copies, id) ? `Earlier synthetic sample: same authored conversation as ${copies[id]}. Preserved for existing links.` : null;
 }
 
+/** Demo calls carry their "Synthetic" label separately, so the title doesn't repeat it. */
+export function callTitle(run: { run_id: string; intent: string | null }): string {
+  const intent = run.intent?.trim() || 'Untitled call';
+  const title = run.run_id.startsWith('demo-') ? intent.replace(/^synthetic (?:demo · )?/i, '') : intent;
+  return title.charAt(0).toUpperCase() + title.slice(1);
+}
+
+/** Demo rules are named "Fictional demo …"; the app already says that all of its data is made up. */
+export function ruleName(title: string): string {
+  const name = title.replace(/^fictional demo /i, '');
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 export type RunFilters = { search: string; status: string; assessment: string };
 
 export function runFiltersFromUrl(current: string): RunFilters {

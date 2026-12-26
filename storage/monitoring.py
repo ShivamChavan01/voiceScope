@@ -25,6 +25,11 @@ def reliability_summary(evaluation) -> dict | None:
         report = ReliabilityReport.model_validate(evaluation["reliability"])
     except ValidationError:
         return None
+    # The finding a list should lead with: a confirmed one, then one with words to show.
+    lead = min(report.findings, key=lambda f: (f.status != "confirmed", not f.evidence), default=None)
+    # Lead with what the agent said; a rule can also quote the caller's request.
+    said = lead and next((e for e in lead.evidence if e.speaker_role == "agent"), next(iter(lead.evidence), None))
+    titles = {policy.id: policy.title for policy in report.policy_snapshots}
     return {
         "status": report.status,
         "checked_rule_count": len(report.checked_rule_ids),
@@ -32,6 +37,8 @@ def reliability_summary(evaluation) -> dict | None:
         "confirmed_policy_count": sum(f.category == "policy_violation" and f.status == "confirmed" for f in report.findings),
         "review_count": sum(f.status == "needs_review" for f in report.findings),
         "unverified_claim_count": sum(f.category == "unverified_claim" for f in report.findings),
+        "rules": [{"title": titles.get(f.policy_id) or f.title, "status": f.status} for f in report.findings],
+        "headline": lead and {"title": titles.get(lead.policy_id) or lead.title, "quote": said.quote if said else None},
     }
 
 

@@ -14,6 +14,7 @@ for (const [from, to] of Object.entries({
   'react/jsx-runtime': import.meta.resolve('react/jsx-runtime'),
   'lucide-react': import.meta.resolve('lucide-react'),
   './demo-access': demo,
+  '../lib/call-navigation': new URL('../src/lib/call-navigation.ts', import.meta.url).href,
   '@/lib/api': api,
   '@/lib/reliability': new URL('../src/lib/reliability.ts', import.meta.url).href,
 })) {
@@ -233,7 +234,6 @@ test('rule list shows type label and phrases, and preserves read-only demo behav
       initialDraft: createPolicyDraft('ai_judge'),
     }));
     assert.doesNotMatch(readOnlyHtml, /Add policy|Save company policy|>Edit<|>Disable<|>Remove</);
-    assert.match(readOnlyHtml, /Read-only fictional demo policies/);
   } finally {
     setReadOnly(false);
   }

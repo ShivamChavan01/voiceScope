@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {callNavigationUrl,syntheticScenarioNote} from '../src/lib/call-navigation.ts';
+import {callNavigationUrl,ruleName,syntheticScenarioNote} from '../src/lib/call-navigation.ts';
 test('opening and closing call URLs preserve unrelated query and hash, including invalid identifiers',()=>{
  const current='https://demo.example/runs?qa=keep&call=missing#evidence';
  assert.equal(callNavigationUrl(current,null),'/runs?qa=keep#evidence');
@@ -20,4 +20,9 @@ test('search, processing and assessment URLs round-trip without losing call or u
  const closed=new URL(callNavigationUrl(changed.href,null),'https://demo.example');assert.deepEqual(runFiltersFromUrl(closed.href),filters);
  const reset=new URL(runFiltersUrl(closed.href,{search:'',status:'',assessment:''}),'https://demo.example');assert.equal(reset.searchParams.get('keep'),'yes');assert.equal(reset.searchParams.has('assessment'),false);
  assert.equal(runFiltersFromUrl('https://demo.example/runs?assessment=invalid').assessment,'invalid');
+});
+
+test('demo rule names lose their prefix and real ones stay as written', () => {
+  assert.equal(ruleName('Fictional demo refund policy'), 'Refund policy');
+  assert.equal(ruleName('Never guarantee a refund'), 'Never guarantee a refund');
 });

@@ -164,3 +164,36 @@ def test_bolna_diagnostics_survive_webhook_storage(monkeypatch):
     assert diagnostic['time_to_first_audio_ms'] == 136.2
     assert diagnostic['total_interruptions'] == 0
     assert diagnostic['hangup_reason'] == 'Unknown'
+
+
+def test_summary_headline_leads_with_a_confirmed_finding_and_its_words():
+    from core.reliability import ReliabilityReport
+    from storage.monitoring import reliability_summary
+
+    def finding(identifier, status, evidence):
+        return {
+            'id': identifier, 'category': 'policy_violation', 'status': status, 'severity': 'high',
+            'title': f'Rule {identifier}', 'explanation': 'x', 'evidence': evidence,
+            'policy_id': None, 'missing_evidence': [],
+        }
+
+    words = [{'turn_index': 0, 'speaker_role': 'agent', 'role_source': 'transcript_label', 'quote': 'Refund today.'}]
+    base = {'schema_version': '1', 'status': 'assessed', 'checked_rule_ids': [], 'policy_snapshots': [], 'limitations': []}
+
+    def headline(*findings):
+        report = {**base, 'findings': list(findings)}
+        ReliabilityReport.model_validate(report)
+        return reliability_summary({'reliability': report})['headline']
+
+    assert headline() is None
+    assert headline(finding('a', 'needs_review', [])) == {'title': 'Rule a', 'quote': None}
+    assert headline(finding('a', 'needs_review', words), finding('b', 'confirmed', words)) == {
+        'title': 'Rule b', 'quote': 'Refund today.'}
+    report = {**base, 'findings': [{**finding('a', 'confirmed', words), 'policy_id': 'p'}, finding('b', 'needs_review', [])],
+              'policy_snapshots': [{'id': 'p', 'title': 'Never promise a refund', 'kind': 'must_not_say', 'text': 'x', 'version': '1'}]}
+    summary = reliability_summary({'reliability': report})
+    assert summary['headline']['title'] == 'Never promise a refund'
+    assert summary['rules'] == [{'title': 'Never promise a refund', 'status': 'confirmed'}, {'title': 'Rule b', 'status': 'needs_review'}]
+    asked = {**words[0], 'speaker_role': 'customer', 'quote': 'Get me a person.'}
+    assert headline(finding('a', 'confirmed', [asked, *words]))['quote'] == 'Refund today.'
+    assert headline(finding('a', 'confirmed', [asked]))['quote'] == 'Get me a person.'

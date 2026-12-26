@@ -1,22 +1,31 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
 import { useReadOnlyDemo } from '@/components/demo-access';
-import { callNavigationUrl, runFiltersFromUrl, runFiltersUrl, syntheticScenarioNote } from '@/lib/call-navigation';
-import { AudioLines, ArrowUpRight, Search, Upload, X } from 'lucide-react';
+import { callNavigationUrl, callTitle, ruleName, runFiltersFromUrl, runFiltersUrl, syntheticScenarioNote } from '@/lib/call-navigation';
+import { ArrowUpRight, AudioLines, ChevronDown, ChevronUp, Search, Upload, X } from 'lucide-react';
 import { CopyButton } from '@/components/copy-button';
 import { HarnessBar, HARNESS_KEYS } from '@/components/harness-bar';
 import { CallReport, CallSummary, FindingsPanel, ReviewBadge, SpeechPanel } from '@/components/call-review';
 import { CallRecording } from '@/components/call-recording';
+import { MarkedTranscript } from '@/components/marked-transcript';
 import { STTReviewPanel } from '@/components/stt-review';
 import { TranscriptConversation } from '@/components/transcript-conversation';
+import { WordStrip } from '@/components/word-strip';
 import { UploadProgress } from '@/components/upload-progress';
 import { getRuns, getRun, analyzeAudioStream, deleteRun, loadReviewDemo, type Run, type StreamEvent } from '@/lib/api';
 import { validScore } from '@/lib/evaluation';
-import { formatDuration, readReliability, readSummary, relativeTime, reportSummary } from '@/lib/reliability';
+import { formatDuration, readReliability, readSummary, relativeTime, reportSummary, reviewVerdict } from '@/lib/reliability';
 
 type Detail = { kind: 'closed' } | { kind: 'loading'; id: string } | { kind: 'error'; id: string; message: string } | { kind: 'ready'; run: Run };
 type Tab = 'findings' | 'transcript' | 'speech' | 'stt' | 'checks';
+/** Wide enough for the list and a call side by side. Matches app.css. */
+const DOCKED = '(min-width: 1201px)';
+const watchDocked = (changed: () => void) => {
+  const media = window.matchMedia(DOCKED);
+  media.addEventListener('change', changed);
+  return () => media.removeEventListener('change', changed);
+};
 const TABS: { key: Tab; label: string }[] = [{ key: 'findings', label: 'Findings' }, { key: 'transcript', label: 'Transcript' }, { key: 'speech', label: 'Speech diagnostics' }, { key: 'stt', label: 'STT quality' }, { key: 'checks', label: 'Evaluation checks' }];
 
 function ResultBadges({ run }: { run: Run }) {
@@ -27,9 +36,9 @@ function ResultBadges({ run }: { run: Run }) {
   const review = summary.review_count;
   const passed = summary.status === 'assessed' && summary.finding_count === 0 ? summary.checked_rule_count : 0;
   return <>
-    {violations > 0 && <span className="review-badge review-badge-confirmed">{violations} {violations === 1 ? 'violation' : 'violations'}</span>}
-    {review > 0 && <span className="review-badge review-badge-review">{review} {review === 1 ? 'needs' : 'need'} review</span>}
-    {passed > 0 && <span className="review-badge review-badge-no_matches">Passed {passed} {passed === 1 ? 'check' : 'checks'}</span>}
+    {violations > 0 && <span className="review-badge review-badge-confirmed">Broke {violations} {violations === 1 ? 'rule' : 'rules'}</span>}
+    {review > 0 && <span className="review-badge review-badge-review">{review} to double-check</span>}
+    {passed > 0 && <span className="review-badge review-badge-no_matches">Nothing flagged</span>}
   </>;
 }
 
@@ -73,6 +82,7 @@ export default function RunsPage() {
   const listRequest = useRef(0);
   const filtersRef = useRef({search:'',status:'',assessment:''});
   const open = detail.kind !== 'closed';
+  const docked = useSyncExternalStore(watchDocked, () => window.matchMedia(DOCKED).matches, () => true);
   const selected = detail.kind === 'ready' ? detail.run : null;
 
   const refresh = useCallback(async () => {
@@ -147,10 +157,11 @@ export default function RunsPage() {
 
   useEffect(() => {
     if (!open) return;
-    closeRef.current?.focus();
+    // Beside the list the call is just another pane; on a smaller screen it covers the page and keeps focus.
+    if (!docked) closeRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') close();
-      if (event.key !== 'Tab') return;
+      if (event.key !== 'Tab' || docked) return;
       const closedSections = Array.from(drawerRef.current?.querySelectorAll('details:not([open])') || []);
       const elements = Array.from(drawerRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input, select, textarea, summary, audio[controls], [tabindex="0"]') || []).filter(element =>
         element.getClientRects().length > 0 && !closedSections.some(section => section.contains(element) && section.querySelector('summary') !== element));
@@ -162,7 +173,7 @@ export default function RunsPage() {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, close]);
+  }, [open, close, docked]);
 
   useEffect(() => {
     if (tab === 'transcript' && highlightedTurn != null) {
@@ -176,6 +187,11 @@ export default function RunsPage() {
       window.history.pushState(null, '', callNavigationUrl(window.location.href, run.run_id));
     }
     loadDetail(run.run_id);
+  };
+  const showLine = (index: number) => {
+    setHighlightedTurn(index);
+    setTab(current => current === 'transcript' ? current : 'findings');
+    requestAnimationFrame(() => document.getElementById(`line-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   };
   const upload = async (file: File) => {
     if (uploading) return;
@@ -204,34 +220,50 @@ export default function RunsPage() {
     catch (error) { setActionError(error instanceof Error ? error.message : 'The call could not be deleted.'); }
     finally { setDeleting(null); }
   };
+  const timed = runs.some(run => run.duration_seconds != null);
   const id = detail.kind === 'ready' ? detail.run.run_id : detail.kind !== 'closed' ? detail.id : '';
 
-  return <div className="calls-page">
-    <div className="review-page-header"><div><div className="review-eyebrow">Your workspace</div><h1 className="page-title">Calls</h1><p className="page-subtitle">Listen to the recording. Read the conversation. Review what needs attention.</p></div>{!readOnly && <button className="btn btn-ghost" onClick={demo} disabled={demoLoading}>{demoLoading ? 'Loading scenarios…' : 'Explore sample calls'}</button>}</div>
-    {readOnly && <p className="review-note">Read-only synthetic demo. Uploads, policy changes and call deletion are disabled.</p>}
+  const position = runs.findIndex(run => run.run_id === id);
+  const step = (by: number) => { const next = runs[position + by]; if (next) void openRun(next); };
+
+  return <div className="calls-page" data-open={open || undefined}><div className="calls-list">
+    <div className="page-head"><h1>Calls</h1><p>{loading ? 'Loading calls…' : `${total} ${total === 1 ? 'call' : 'calls'}`}</p>{!readOnly && !loading && total === 0 && <button className="btn btn-ghost" onClick={demo} disabled={demoLoading}>{demoLoading ? 'Loading scenarios…' : 'Explore sample calls'}</button>}</div>
     {!readOnly && <div className="review-upload" role="button" tabIndex={uploading ? -1 : 0} aria-disabled={uploading} aria-label="Upload audio file for analysis" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); const file = event.dataTransfer.files[0]; if (file) void upload(file); }} onClick={() => { if (!uploading) document.getElementById('file-input')?.click(); }} onKeyDown={event => { if (!uploading && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); document.getElementById('file-input')?.click(); } }}>
       <input id="file-input" type="file" accept="audio/*" hidden disabled={uploading} onChange={event => { const file = event.target.files?.[0]; if (file) void upload(file); event.target.value = ''; }} />
-      <div className="review-upload-icon"><Upload size={21} /></div><div><strong>{uploading ? 'Processing your recording…' : 'Drop a recording here or choose a file'}</strong><p>WAV, MP3 or M4A · up to 25 MB</p></div><span className="review-upload-action">Choose audio <ArrowUpRight size={15} /></span>
+      <div className="review-upload-icon"><Upload size={21} /></div><div><strong>{uploading ? 'Processing your recording…' : 'Drop a recording here or choose a file'}</strong><p>WAV, MP3 or M4A, up to 25 MB</p></div><span className="review-upload-action">Choose audio <ArrowUpRight size={15} /></span>
     </div>
     }
     <UploadProgress events={uploading ? events : []} error={uploading ? actionError : undefined} />
     {!uploading && actionError && <div className="review-error" role="alert">{actionError}</div>}
-    <div className="review-toolbar"><label className="review-search"><Search size={16} /><input aria-label="Search calls" placeholder="Search calls…" value={search} onChange={event => filter({search:event.target.value,status,assessment},true)} /></label><select className="filter-input" aria-label="Filter by processing status" value={status} onChange={event => filter({search,status:event.target.value,assessment})}><option value="">All processing states</option><option value="completed">Processed</option><option value="partial">Processing incomplete</option><option value="failed">Processing failed</option>{!['','completed','partial','failed'].includes(status) && <option value={status}>Invalid processing filter</option>}</select><select className="filter-input" aria-label="Filter by policy assessment" value={assessment} onChange={event=>filter({search,status,assessment:event.target.value})}><option value="">All policy assessments</option><option value="policy_matches">Policy match found</option><option value="no_matches">No matches in supported checks</option><option value="not_assessed">Not assessed</option><option value="needs_review">Needs evidence review</option><option value="insufficient_evidence">Insufficient policy evidence</option>{!['','policy_matches','no_matches','not_assessed','needs_review','insufficient_evidence'].includes(assessment) && <option value={assessment}>Invalid assessment filter</option>}</select>{(search||status||assessment) && <button className="btn btn-ghost" onClick={()=>filter({search:'',status:'',assessment:''})}>Reset filters</button>}<span>{loading ? 'Loading calls…' : `${total} ${total === 1 ? 'call' : 'calls'}`}</span></div>
-    {listError ? <div className="review-error" role="alert"><strong>Calls are unavailable</strong><p>{listError}</p><button className="btn btn-ghost" onClick={() => void refresh()}>Retry loading</button></div> : <div className="table-wrap"><div className="table-scroll"><table className="review-calls-table"><thead><tr><th>Call</th><th>Assessment</th><th>Source</th><th>Duration</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{loading ? <tr><td colSpan={5} className="review-table-empty">Loading stored calls…</td></tr> : !runs.length ? <tr><td colSpan={5}><div className="review-empty"><AudioLines size={28} /><h3>{search || status || assessment ? 'No calls match these filters' : 'Your first call starts here'}</h3><p>{readOnly?'Try another filter. This demo contains fixed synthetic examples.':'Upload a recording or load the synthetic scenarios to inspect an evidence-backed finding.'}</p></div></td></tr> : runs.map(run => <tr key={run.run_id} role="button" tabIndex={0} aria-label={`Review ${run.intent || run.run_id}`} onClick={event => void openRun(run, event.currentTarget)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); void openRun(run, event.currentTarget); } }}><td><strong className="call-intent">{run.intent || 'Untitled call'}</strong>{syntheticScenarioNote(run.run_id) && <span className="call-id">{syntheticScenarioNote(run.run_id)}</span>}<span className="call-id">{run.run_id.slice(0, 16)} · {relativeTime(run.created_at)}</span></td><td><ReviewBadge run={run} />{run.status !== 'completed' && <span className="call-processing-label">{run.status === 'failed' ? 'Processing failed' : run.status === 'partial' ? 'Processing incomplete' : run.status}</span>}</td><td><span className={`source-label ${run.run_id.startsWith('demo-') ? 'source-synthetic' : ''}`}>{run.run_id.startsWith('demo-') ? 'Synthetic demo' : 'Real input'}</span></td><td className="mono">{run.duration_seconds == null ? '—' : formatDuration(run.duration_seconds)}</td><td>{!readOnly && <button className="review-delete" disabled={deleting === run.run_id} onClick={event => void remove(event, run.run_id)} aria-label={`Delete call ${run.run_id}`} title="Delete stored call">{deleting === run.run_id ? '…' : '×'}</button>}</td></tr>)}</tbody></table></div></div>}
-    <p className="calls-footer-note">Processing status describes analysis completion; policy assessment describes supported checks. Policy reviews cover configured checks. A call without findings is not a guarantee of compliance.</p>
+    <div className="review-toolbar"><label className="review-search"><Search size={16} /><input aria-label="Search calls" placeholder="Search calls…" value={search} onChange={event => filter({search:event.target.value,status,assessment},true)} /></label><select className="filter-input" aria-label="Filter by processing status" value={status} onChange={event => filter({search,status:event.target.value,assessment})}><option value="">Any status</option><option value="completed">Processed</option><option value="partial">Processing incomplete</option><option value="failed">Processing failed</option>{!['','completed','partial','failed'].includes(status) && <option value={status}>Invalid processing filter</option>}</select><select className="filter-input" aria-label="Filter by policy assessment" value={assessment} onChange={event=>filter({search,status,assessment:event.target.value})}><option value="">Any result</option><option value="policy_matches">Broke a rule</option><option value="needs_review">Needs a look</option><option value="no_matches">Nothing flagged</option><option value="not_assessed">Not checked</option><option value="insufficient_evidence">Couldn’t check</option>{!['','policy_matches','no_matches','not_assessed','needs_review','insufficient_evidence'].includes(assessment) && <option value={assessment}>Invalid assessment filter</option>}</select>{(search||status||assessment) && <button className="btn btn-ghost" onClick={()=>filter({search:'',status:'',assessment:''})}>Reset filters</button>}</div>
+    {listError ? <div className="review-error" role="alert"><strong>Calls are unavailable</strong><p>{listError}</p><button className="btn btn-ghost" onClick={() => void refresh()}>Retry loading</button></div> : <div className="table-wrap"><div className="table-scroll"><table className="review-calls-table"><thead><tr><th>Call</th><th>What was said</th><th>Rule</th><th>Result</th>{timed && <th>Length</th>}<th>When</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{loading ? <tr><td colSpan={7} className="review-table-empty">Loading stored calls…</td></tr> : !runs.length ? <tr><td colSpan={7}><div className="review-empty"><AudioLines size={28} /><h3>{search || status || assessment ? 'No calls match these filters' : 'Your first call starts here'}</h3><p>{readOnly?'Try another filter. This demo contains fixed synthetic examples.':'Upload a recording or load the synthetic scenarios to inspect an evidence-backed finding.'}</p></div></td></tr> : runs.map(run => <tr key={run.run_id} aria-current={run.run_id === id || undefined} role="button" tabIndex={0} aria-label={`Review ${callTitle(run)}`} onClick={event => void openRun(run, event.currentTarget)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); void openRun(run, event.currentTarget); } }}><td className="col-call"><i data-kind={reviewVerdict(run).kind} aria-hidden="true" /><strong className="call-intent">{callTitle(run)}</strong>{syntheticScenarioNote(run.run_id) && <span className="call-id">{syntheticScenarioNote(run.run_id)}</span>}</td><td className="col-said">{run.reliability_summary?.headline?.quote && <mark className={`mark mark-${reviewVerdict(run).kind}`}>{run.reliability_summary.headline.quote}</mark>}</td><td className="col-rule">{run.reliability_summary?.headline && ruleName(run.reliability_summary.headline.title)}</td><td className="col-result"><ReviewBadge run={run} />{run.status !== 'completed' && <span className="call-processing-label">{run.status === 'failed' ? 'Processing failed' : run.status === 'partial' ? 'Processing incomplete' : run.status}</span>}</td>{timed && <td className="col-time">{run.duration_seconds == null ? '' : formatDuration(run.duration_seconds)}</td>}<td className="col-time">{relativeTime(run.created_at)}{!readOnly && run.run_id.startsWith('demo-') && ', demo'}</td><td>{!readOnly && <button className="review-delete" disabled={deleting === run.run_id} onClick={event => void remove(event, run.run_id)} aria-label={`Delete call ${run.run_id}`} title="Delete stored call">{deleting === run.run_id ? '…' : '×'}</button>}</td></tr>)}</tbody></table></div></div>}
+    <p className="calls-footer-note">A call with nothing flagged isn’t proven clean. It only means your rules didn’t match.</p>
+    </div>
     <div className={`drawer-overlay ${open ? 'open' : ''}`} onClick={close} />
-    <div className={`drawer review-drawer ${open ? 'open' : ''}`} ref={drawerRef} role="dialog" aria-modal="true" aria-hidden={!open} inert={!open} aria-label={`Call detail: ${id.slice(0, 12)}`}>
-      <div className="drawer-header">
-        <div className="call-head-top"><div className="call-breadcrumb">Calls › <span>{selected?.intent || 'Call review'}</span></div><button className="drawer-close" ref={closeRef} onClick={close} aria-label="Close drawer"><X size={18} /></button></div>
-        <div className="call-title-row"><strong className="call-title">{selected?.intent || 'Call review'}</strong>{selected ? <><ResultBadges run={selected} /><span className={`source-label ${selected.run_id.startsWith('demo-') ? 'source-synthetic' : ''}`}>{selected.run_id.startsWith('demo-') ? 'Synthetic' : 'Real input'}</span></> : detail.kind === 'loading' && <span className="call-breadcrumb">Loading call…</span>}</div>
-        {selected && <CallFacts run={selected} />}
-      </div>
+    <div className={`drawer review-drawer ${open ? 'open' : ''}`} ref={drawerRef} role="dialog" aria-modal={!docked} aria-hidden={!open} inert={!open} aria-label={`Call detail: ${id.slice(0, 12)}`}>
+      <header className="call-head">
+        <h2>{selected ? callTitle(selected) : detail.kind === 'loading' ? 'Loading call…' : 'Call review'}</h2>
+        <div className="call-actions">
+          <button type="button" onClick={() => step(-1)} disabled={position < 1} aria-label="Previous call"><ChevronUp size={17} /></button>
+          <button type="button" onClick={() => step(1)} disabled={position < 0 || position >= runs.length - 1} aria-label="Next call"><ChevronDown size={17} /></button>
+          <button type="button" ref={closeRef} onClick={close} aria-label="Close call"><X size={17} /></button>
+        </div>
+        {selected && <div className="call-chips"><ResultBadges run={selected} />{selected.run_id.startsWith('demo-') && <span className="source-label">Made-up call</span>}</div>}
+      </header>
+      {selected && <WordStrip run={selected} report={readReliability(selected.evaluation?.reliability)} turn={highlightedTurn} onTurn={showLine} />}
       <div className="drawer-tabs" role="tablist" aria-label="Call inspection sections">{TABS.map(item => <button key={item.key} className={`drawer-tab ${tab === item.key ? 'active' : ''}`} role="tab" id={`call-tab-${item.key}`} aria-selected={tab === item.key} aria-controls={`drawer-panel-${item.key}`} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
       <div className="drawer-body">{detail.kind === 'loading' ? <div className="review-empty" role="status">Loading the full evaluation and transcript…</div> : detail.kind === 'error' ? <div className="review-error" role="alert"><strong>Call details are unavailable</strong><p>{detail.message}</p><button className="btn btn-ghost" onClick={() => { void openRun({run_id:detail.id}); }}>Retry</button></div> : selected && <div id={`drawer-panel-${tab}`} role="tabpanel" aria-labelledby={`call-tab-${tab}`}>
-        {tab === 'findings' && <div className="call-findings-grid">
-          <div className="call-findings-column"><CallReport run={selected} onChecks={() => setTab('checks')} /><CallSummary run={selected} /><section className="call-card call-findings-card" aria-label="Findings"><div className="call-card-header"><h3>Findings</h3></div><FindingsPanel run={selected} onEvidence={turn => { setHighlightedTurn(turn); setTab('transcript'); }} /></section></div>
-          <section className="call-card" aria-label="Conversation"><div className="call-card-header"><h3>Conversation</h3><span>Original transcript</span></div><div className="call-card-body"><TranscriptConversation run={selected} highlightedTurn={null} quotes={readReliability(selected.evaluation?.reliability)?.findings.flatMap(finding => finding.evidence)} /></div></section>
-        </div>}
+        {tab === 'findings' && <>
+          <MarkedTranscript run={selected} report={readReliability(selected.evaluation?.reliability)} turn={highlightedTurn} />
+          <CallReport run={selected} onChecks={() => setTab('checks')} />
+          {/* Without findings there is nothing beside the lines, so the explanation starts open. */}
+          <details className="call-detail" open={!readReliability(selected.evaluation?.reliability)?.findings.length}>
+            <summary>How each rule was checked</summary>
+            <CallSummary run={selected} />
+            <FindingsPanel run={selected} onEvidence={turn => { setHighlightedTurn(turn); setTab('transcript'); }} />
+          </details>
+          <CallFacts run={selected} />
+        </>}
         {tab === 'stt' && <STTReviewPanel key={selected.run_id} runId={selected.run_id} />}
         {tab === 'transcript' && <div className="call-conversation"><CallRecording key={selected.run_id} run={selected} /><div className="review-section-heading"><h3>Conversation</h3><span>Original transcript</span></div><TranscriptConversation run={selected} highlightedTurn={highlightedTurn} registerTurn={(index, element) => { if (element) turnRefs.current.set(index, element); else turnRefs.current.delete(index); }} /></div>}
         {tab === 'speech' && <SpeechPanel run={selected} />}

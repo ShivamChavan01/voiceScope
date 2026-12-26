@@ -33,7 +33,7 @@ async def staging_scenarios() -> list[dict]:
         synthetic_contradiction={'source_turn': 0, 'claim_turn': 1},
     )
     contradiction['analysis'].update(
-        intent='Synthetic hallucination example · hand-labeled contradiction',
+        intent='Synthetic demo · agent reads out the wrong receipt total',
         hallucination_detected=True,
         hallucination_evidence='Synthetic fixture label: the agent states $900 after the supplied receipt total is $100. No live detector ran.',
     )
@@ -41,8 +41,8 @@ async def staging_scenarios() -> list[dict]:
         executive_summary='Hand-labeled synthetic contradiction, not a live model verdict.', key_findings=[],
     )
     samples.append(contradiction)
-    for name, intent in [('stt', 'Synthetic STT disagreement · signed amount'),
-                         ('not-scored', 'Synthetic STT · timestamps unavailable')]:
+    for name, intent in [('stt', 'Synthetic demo · transcript dropped a minus sign'),
+                         ('not-scored', 'Synthetic demo · recording without timestamps')]:
         sample = copy.deepcopy(template)
         transcript = 'Caller: The balance is 100 dollars.'
         sample.update(run_id='demo-staging-' + name, raw_transcript=transcript,

@@ -63,6 +63,10 @@ export interface ReliabilitySummary {
   confirmed_policy_count: number;
   review_count: number;
   unverified_claim_count: number;
+  /** The finding to show first in a list. Older servers don't send it. */
+  headline?: { title: string; quote: string | null } | null;
+  /** Every rule behind a finding, by name. Older servers don't send it. */
+  rules?: { title: string; status: ReliabilityFinding['status'] }[];
 }
 export interface SpeechDiagnostics {
   source: 'bolna' | 'unavailable';
@@ -166,19 +170,28 @@ export function readSummary(value: unknown): ReliabilitySummary | null {
   const count = (item: unknown): item is number => typeof item === 'number' && Number.isInteger(item) && item >= 0;
   if (!count(value.checked_rule_count) || !count(value.finding_count) || !count(value.confirmed_policy_count)
     || !count(value.review_count) || !count(value.unverified_claim_count)) return null;
+  const headline = record(value.headline) && typeof value.headline.title === 'string'
+    ? { title: value.headline.title, quote: typeof value.headline.quote === 'string' && value.headline.quote ? value.headline.quote : null } : null;
+  const rules = (Array.isArray(value.rules) ? value.rules : []).filter((item): item is NonNullable<ReliabilitySummary['rules']>[number] =>
+    record(item) && typeof item.title === 'string' && (item.status === 'confirmed' || item.status === 'needs_review'));
   return { status: value.status, checked_rule_count: value.checked_rule_count, finding_count: value.finding_count,
     confirmed_policy_count: value.confirmed_policy_count, review_count: value.review_count,
-    unverified_claim_count: value.unverified_claim_count };
+    unverified_claim_count: value.unverified_claim_count, headline, rules };
 }
 export type ReviewVerdict = { kind: 'confirmed' | 'review' | 'no_matches' | 'insufficient' | 'not_assessed'; label: string; detail: string };
 export function reviewVerdict(run: Pick<Run, 'evaluation' | 'reliability_summary'>): ReviewVerdict {
   const report = readReliability(run.evaluation?.reliability);
   const summary = report ? reportSummary(report) : readSummary(run.reliability_summary);
-  if (!summary) return { kind: 'not_assessed', label: 'Not assessed', detail: 'No structured policy assessment is stored for this call.' };
-  if (summary.confirmed_policy_count > 0) return { kind: 'confirmed', label: `${summary.confirmed_policy_count} policy ${summary.confirmed_policy_count === 1 ? 'match' : 'matches'}`, detail: 'A recorded statement matches a configured prohibition. Review its quote and policy.' };
-  if (summary.review_count > 0 || summary.unverified_claim_count > 0) return { kind: 'review', label: 'Needs evidence review', detail: 'Some claims or speaker roles lack sufficient corroborating evidence.' };
-  if (summary.status === 'insufficient_evidence' || summary.checked_rule_count === 0) return { kind: 'insufficient', label: 'Insufficient evidence', detail: 'Configure supported policies and supply an attributed transcript to assess this call.' };
-  return { kind: 'no_matches', label: `No matches in ${summary.checked_rule_count} supported ${summary.checked_rule_count === 1 ? 'check' : 'checks'}`, detail: 'This result covers only the configured supported checks. It does not establish overall compliance.' };
+  if (!summary) return { kind: 'not_assessed', label: 'Not checked', detail: 'No structured policy assessment is stored for this call.' };
+  if (summary.confirmed_policy_count > 0) return { kind: 'confirmed', label: `Broke ${summary.confirmed_policy_count} ${summary.confirmed_policy_count === 1 ? 'rule' : 'rules'}`, detail: 'A recorded statement matches a configured prohibition. Review its quote and policy.' };
+  if (summary.review_count > 0 || summary.unverified_claim_count > 0) return { kind: 'review', label: 'Needs a look', detail: 'Some claims or speaker roles lack sufficient corroborating evidence.' };
+  if (summary.status === 'insufficient_evidence' || summary.checked_rule_count === 0) return { kind: 'insufficient', label: 'Couldn’t check', detail: 'Configure supported policies and supply an attributed transcript to assess this call.' };
+  return { kind: 'no_matches', label: 'Nothing flagged', detail: 'This result covers only the configured supported checks. It does not establish overall compliance.' };
+}
+/** Broken rules first, then the ones with words to point at. */
+export function rankedFindings(findings: ReliabilityFinding[]): ReliabilityFinding[] {
+  const rank = (item: ReliabilityFinding) => (item.status === 'confirmed' ? 0 : 2) + (item.evidence.length ? 0 : 1);
+  return [...findings].sort((a, b) => rank(a) - rank(b));
 }
 export function categoryLabel(category: ReliabilityFinding['category']): string {
   switch (category) {

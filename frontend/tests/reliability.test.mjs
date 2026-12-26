@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readReliability, readSpeech, reviewVerdict, formatMetric, relativeTime } from '../src/lib/reliability.ts';
+import { readReliability, readSpeech, readSummary, reviewVerdict, formatMetric, relativeTime } from '../src/lib/reliability.ts';
 
 const report = { schema_version: '1', status: 'assessed', checked_rule_ids: ['refund'], policy_snapshots: [], findings: [], limitations: [] };
 const finding = { id: 'one', category: 'policy_violation', status: 'confirmed', severity: 'high', title: 'Forbidden promise', explanation: 'Quote contradicts policy', evidence: [{ turn_index: 0, speaker_role: 'agent', role_source: 'transcript_label', quote: 'Guaranteed today' }], policy_id: 'refund', missing_evidence: [] };
@@ -8,7 +8,7 @@ const finding = { id: 'one', category: 'policy_violation', status: 'confirmed', 
 test('assessment absence cannot become a clean verdict', () => {
   assert.equal(reviewVerdict({}).kind, 'not_assessed');
   assert.equal(reviewVerdict({ evaluation: { reliability: { ...report, checked_rule_ids: [] } } }).kind, 'insufficient');
-  assert.equal(reviewVerdict({ evaluation: { reliability: report } }).label, 'No matches in 1 supported check');
+  assert.equal(reviewVerdict({ evaluation: { reliability: report } }).label, 'Nothing flagged');
 });
 test('policy findings remain visible when model processing fails', () => {
   const result = reviewVerdict({ status: 'failed', evaluation: { reliability: { ...report, findings: [finding] } } });
@@ -63,4 +63,10 @@ test('summary-only list verdicts validate counts before making claims', async ()
   assert.equal(reviewVerdict({ reliability_summary: summary }).kind, 'confirmed');
   assert.equal(readSummary({ ...summary, confirmed_policy_count: -1 }), null);
   assert.equal(reviewVerdict({ reliability_summary: { ...summary, confirmed_policy_count: 'one' } }).kind, 'not_assessed');
+});
+
+test('a stored summary keeps valid rule names and drops anything malformed', () => {
+  const base = { status: 'assessed', checked_rule_count: 1, finding_count: 1, confirmed_policy_count: 1, review_count: 0, unverified_claim_count: 0 };
+  assert.deepEqual(readSummary(base).rules, []);
+  assert.deepEqual(readSummary({ ...base, rules: [{ title: 'A', status: 'confirmed' }, { title: 3, status: 'confirmed' }, { title: 'B', status: 'other' }, null] }).rules, [{ title: 'A', status: 'confirmed' }]);
 });
