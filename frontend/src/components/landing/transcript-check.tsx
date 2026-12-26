@@ -16,7 +16,7 @@ function mistake() {
   return { said: first.said, heard: first.heard, before: curly(before), after: curly(after.join(first.said)) };
 }
 
-export function TranscriptCheck() {
+export function TranscriptCheck({ demo }: { demo: string }) {
   const example = mistake();
   const words = CALL.turns.reduce((count, turn) => count + turn.words.length, 0);
   const wrong = CALL.misheard.length;
@@ -43,7 +43,7 @@ export function TranscriptCheck() {
         <p className="tc-story">This really happened. We ran the call at the top of this page through {CALL.recognizer}, a speech-to-text model, and it got {wrong === 1 ? 'one word' : `${wrong} words`} wrong out of {words}.</p>
       </>}
 
-      <p className="tc-more">{example && 'This one is harmless. '}In the demo, a missed minus sign turns −100 dollars into 100. <span><Link href="/runs?call=demo-staging-stt" className="lp-link">Open that call</Link> and choose STT quality.</span></p>
+      <p className="tc-more">{example && 'This one is harmless. '}In the demo, a missed minus sign turns −100 dollars into 100. <span><Link href={`${demo}/runs?call=demo-staging-stt`} className="lp-link">Open that call</Link> and choose STT quality.</span></p>
     </div>
   </section>;
 }

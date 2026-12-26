@@ -46,36 +46,6 @@ html[data-landing-theme='light']:has(.lp) { color-scheme: light; }
   overflow-x: clip;
 }
 
-[data-landing-theme='light'] .lp {
-  color-scheme: light;
-  --base: #faf9f5;
-  --tint: #f2f1eb;
-  --panel: #fffefa;
-  --raised: #ecece5;
-  --line: #deded5;
-  --edge: #b2b4a8;
-  --ink: #1b1d19;
-  --text: #464941;
-  --quiet: #62655b;
-  --accent: #456842;
-  --accent-ink: #2c4f2b;
-  --wash: #e0ecdc;
-  --wave: #b2b4ab;
-  --wave-caller: #9bb195;
-  --bad: #b63e4a;
-  --bad-ink: #8b2934;
-  --bad-bg: #fadadd;
-  --bad-wash: #f7e7e6;
-  --hold: #766b51;
-  --hold-ink: #554b32;
-  --hold-bg: #e8e3d5;
-  --hold-wash: #ede9de;
-  --good: #397242;
-  --good-ink: #26552c;
-  --good-bg: #dfefdb;
-  --shadow: rgb(61 55 39 / 16%);
-}
-
 .lp ::selection { background: var(--accent); color: var(--base); }
 body:has(.lp) .skip-link { background: CanvasText; color: Canvas; }
 
@@ -172,7 +142,11 @@ body:has(.lp) .skip-link { background: CanvasText; color: Canvas; }
 /* Sized by window height too: the call's marked quote has to land in the first screen. */
 .lp-hero { padding: clamp(28px, 4.6vh, 84px) 0 clamp(26px, 3.8vh, 52px); }
 .lp-hero h1 { max-width: 12.6em; line-height: 1.02; }
-.lp-hero h1 span {
+.lp-hero h1 .lp-mark {
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 400;
   font-style: italic;
@@ -223,7 +197,7 @@ body:has(.lp) .skip-link { background: CanvasText; color: Canvas; }
   .lp-nav nav { gap: 12px; font-size: 14px; }
   .lp-btn-small { padding-inline: 12px; font-size: 14px; }
   .lp-hero h1 { font-size: min(42px, 11.2vw); }
-  .lp-hero h1 span { display: block; }
+  .lp-hero h1 .lp-mark { display: block; }
   .lp-hero .lp-actions { width: 100%; gap: 8px; }
   .lp-hero .lp-btn { flex: 1 0 auto; padding: 0 12px; font-size: 16px; }
   .lp-seg { display: flex; }

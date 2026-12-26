@@ -44,7 +44,7 @@ function Screen({ screen }: { screen: (typeof SCREENS)[number] }) {
   </picture>;
 }
 
-export function ProductTour() {
+export function ProductTour({ demo }: { demo: string }) {
   const [selected, setSelected] = useState(0);
   // Screens seen once stay mounted; the others aren't downloaded until asked for.
   const [seen, setSeen] = useState([0]);
@@ -78,7 +78,7 @@ export function ProductTour() {
         {SCREENS.map((screen, index) => <div key={screen.id} className="pt-panel" role="tabpanel" id={`pt-panel-${screen.id}`} aria-labelledby={`pt-tab-${screen.id}`} aria-hidden={index !== selected}>
           <div className="pt-caption">
             <p>{screen.caption}</p>
-            <Link href={screen.href} className="lp-link">{screen.open}</Link>
+            <Link href={`${demo}${screen.href}`} className="lp-link">{screen.open}</Link>
           </div>
           <div className="pt-frame">{seen.includes(index) && <Screen screen={screen} />}</div>
         </div>)}

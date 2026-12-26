@@ -1,0 +1,69 @@
+/* The light theme is the original approved design. The dark theme lives in
+   landing.css; change it there and leave this one alone. */
+
+[data-landing-theme='light'] .lp {
+  color-scheme: light;
+  --base: #FFFFFF;
+  --tint: #F6F8FC;
+  --panel: #FFFFFF;
+  --raised: #F0F2F6;
+  --line: #E3E8EE;
+  --edge: #C9D0DA;
+  --ink: #1A1F36;
+  --text: #4F566B;
+  --quiet: #5B6478;
+  --accent: #4F46E5;
+  --accent-ink: #4338CA;
+  --wash: #EEF0FF;
+  --wave: #C3CAD6;
+  --wave-caller: #C5C8F6;
+  --bad: #C0123C;
+  --bad-ink: #8A0730;
+  --bad-bg: #FFDDE5;
+  --bad-wash: #FFECF0;
+  --hold: #B45309;
+  --hold-ink: #7A2E00;
+  --hold-bg: #FCEDB9;
+  --hold-wash: #FEF6DC;
+  --good: #1F8A3B;
+  --good-ink: #05690D;
+  --good-bg: #D7F7C2;
+  --shadow: rgba(26, 31, 54, .38);
+}
+
+/* Header and hero */
+[data-landing-theme='light'] .lp-nav { border-bottom: 0; }
+[data-landing-theme='light'] .lp-hero h1 { line-height: .98; isolation: isolate; }
+[data-landing-theme='light'] .lp-hero h1 .lp-mark { position: relative; z-index: -1; margin: 0 -.06em; padding: 0 .06em; background: linear-gradient(transparent 12%, var(--bad-bg) 12%); box-shadow: inset 0 -.09em 0 var(--bad); font: inherit; letter-spacing: inherit; }
+
+/* Buttons and pickers */
+[data-landing-theme='light'] .lp-btn { border-radius: 10px; background: var(--accent); color: #FFFFFF; }
+[data-landing-theme='light'] .lp-btn:hover { background: var(--accent-ink); }
+[data-landing-theme='light'] .lp-btn-small { border-radius: 9px; }
+[data-landing-theme='light'] .lp-btn-quiet,
+[data-landing-theme='light'] .lp-btn-quiet:hover { background: transparent; color: var(--ink); }
+[data-landing-theme='light'] .lp-seg { background: #E7EBF2; }
+[data-landing-theme='light'] .lp-seg button:is([aria-pressed='true'], [aria-selected='true']) { background: #FFFFFF; color: var(--ink); box-shadow: 0 1px 3px rgba(26, 31, 54, .18); }
+[data-landing-theme='light'] .lp-try { background: #EDF0F5; color: #3C4257; }
+[data-landing-theme='light'] .lp-try:hover { background: #DFE4EC; color: var(--ink); }
+[data-landing-theme='light'] .lp-try[aria-pressed='true'] { background: var(--wash); color: var(--accent-ink); box-shadow: inset 0 0 0 1.5px #A5A8F0; }
+[data-landing-theme='light'] .rl-blank:hover { background-color: #E2E5FF; }
+
+/* Sections */
+[data-landing-theme='light'] .cp-track { background: transparent; }
+[data-landing-theme='light'] .cp-word:not([data-said]) { color: #8790A3; }
+[data-landing-theme='light'] .jt { background: var(--bad-wash); }
+[data-landing-theme='light'] .jt-tries .lp-try { background: #FFFFFF; color: var(--ink); box-shadow: 0 1px 2px rgba(26, 31, 54, .14); }
+[data-landing-theme='light'] .jt-tries .lp-try[aria-pressed='true'] { background: var(--ink); color: #FFFFFF; box-shadow: none; }
+[data-landing-theme='light'] .jt-quote textarea { text-decoration-color: #B9BCF5; }
+[data-landing-theme='light'] .pt { background: var(--wash); }
+[data-landing-theme='light'] .pt-tabs { background: #DFE2F8; }
+[data-landing-theme='light'] .pt-frame img { filter: none; }
+[data-landing-theme='light'] .lp-end { background: var(--wash); border-block: 0; }
+
+/* The developer section is the one dark block in the light design. */
+[data-landing-theme='light'] .dv { --ink: #FFFFFF; --text: #C3C9D9; --edge: #353B55; --raised: #2A3049; --tint: #10142A; --accent: #A5A8F0; background: #1A1F36; color: #FFFFFF; }
+[data-landing-theme='light'] .dv-tabs { background: #2A3049; }
+[data-landing-theme='light'] .dv-tabs button { color: var(--text); }
+[data-landing-theme='light'] .dv-tabs button:hover { color: #FFFFFF; }
+[data-landing-theme='light'] .dv-tabs button[aria-selected='true'] { background: #FFFFFF; color: #1A1F36; box-shadow: none; }

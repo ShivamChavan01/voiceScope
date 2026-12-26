@@ -38,6 +38,9 @@ export function operatorAccess(
   if (isPublicSyntheticDemo()) {
     return null;
   }
+  if (publicLandingDemoUrl() && ["GET", "HEAD"].includes(request.method) && isLandingAsset(url)) {
+    return null;
+  }
   if (!username || username.includes(":") || !password || password.length < 24) {
     return Response.json({ detail: "Private operator access is not configured." }, { status: 503, headers });
   }
@@ -60,4 +63,27 @@ export function isPublicSyntheticDemo(): boolean {
   return process.env.PUBLIC_SYNTHETIC_DEMO === "true"
     && process.env.STAGING_DEMO_ONLY === "true"
     && process.env.VERCEL_ENV === "preview";
+}
+
+/**
+ * A private install can publish the landing page while the dashboard and API
+ * stay locked. Setting this to the https address of a synthetic demo turns that
+ * on; the landing page's demo links then point there.
+ */
+export function publicLandingDemoUrl(): string | null {
+  try {
+    const url = new URL(process.env.PUBLIC_LANDING_DEMO_URL || "");
+    return url.protocol === "https:" ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+// Only what the landing page itself loads. Everything else needs the operator.
+function isLandingAsset(url: URL): boolean {
+  if (url.pathname === "/_next/image") {
+    const source = url.searchParams.getAll("url");
+    return source.length === 1 && /^\/(landing|_next\/static)\/[\w./-]+$/.test(source[0]) && !source[0].includes("..");
+  }
+  return url.pathname === "/" || url.pathname === "/icon.svg" || /^\/(landing|_next\/static)\//.test(url.pathname);
 }

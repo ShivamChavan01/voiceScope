@@ -9,8 +9,9 @@ import { RuleLab } from '@/components/landing/rule-lab';
 import { TranscriptCheck } from '@/components/landing/transcript-check';
 import { ThemeToggle } from '@/components/landing/theme-toggle';
 import { CALL_URL } from '@/lib/landing-call';
-import { isPublicSyntheticDemo } from '@/lib/operator-auth';
+import { isPublicSyntheticDemo, publicLandingDemoUrl } from '@/lib/operator-auth';
 import './landing.css';
+import './landing-light.css';
 
 const GITHUB = 'https://github.com/ShivamChavan01/voiceScope';
 
@@ -31,8 +32,10 @@ const QUESTIONS = [
 ];
 
 export default function LandingPage() {
-  // Private installs have no visitors to explain things to: go straight to the dashboard.
-  if (!isPublicSyntheticDemo()) redirect('/overview');
+  // Private installs have no visitors to explain things to: go straight to the
+  // dashboard, unless the install publishes this page with a separate demo.
+  const demo = isPublicSyntheticDemo() ? '' : publicLandingDemoUrl();
+  if (demo === null) redirect('/overview');
 
   return <div className="lp">
     <header className="lp-nav"><div className="lp-wrap">
@@ -43,25 +46,25 @@ export default function LandingPage() {
         <a href="#developers" className="lp-nav-extra">Developers</a>
         <a href={GITHUB}>GitHub</a>
         <ThemeToggle />
-        <Link href="/overview" className="lp-btn lp-btn-small">Open demo</Link>
+        <Link href={`${demo}/overview`} className="lp-btn lp-btn-small">Open demo</Link>
       </nav>
     </div></header>
 
     <main id="main-content" tabIndex={-1}>
       <section className="lp-hero">
         <div className="lp-wrap">
-          <h1>See what your voice agent got wrong, <span>in its own words.</span></h1>
+          <h1>See what your voice agent got wrong, <mark className="lp-mark">in its own words.</mark></h1>
           <div className="lp-hero-row">
             <p className="lp-lead">VoiceScope checks AI phone calls against rules you write, then shows you the exact line that broke one.</p>
-            <div className="lp-actions"><Link href="/overview" className="lp-btn">Open the live demo</Link><a href={GITHUB} className="lp-btn lp-btn-quiet">See the code</a></div>
+            <div className="lp-actions"><Link href={`${demo}/overview`} className="lp-btn">Open the live demo</Link><a href={GITHUB} className="lp-btn lp-btn-quiet">See the code</a></div>
           </div>
         </div>
       </section>
       <CallPlayer />
       <RuleLab />
       <JudgeTrap />
-      <TranscriptCheck />
-      <ProductTour />
+      <TranscriptCheck demo={demo} />
+      <ProductTour demo={demo} />
       <Developers github={GITHUB} />
       <section className="lp-section" aria-labelledby="questions-title">
         <div className="lp-wrap lp-faq">
@@ -74,7 +77,7 @@ export default function LandingPage() {
           <span className="brand-mark" aria-hidden="true" />
           <h2 id="end-title">You heard the call. Now open it.</h2>
           <p className="lp-lead">The same call is waiting in the demo with its three findings. You don’t need an account.</p>
-          <div className="lp-actions"><Link href={CALL_URL} className="lp-btn">Open this call</Link><a href={GITHUB} className="lp-btn lp-btn-quiet">Run it yourself</a></div>
+          <div className="lp-actions"><Link href={`${demo}${CALL_URL}`} className="lp-btn">Open this call</Link><a href={GITHUB} className="lp-btn lp-btn-quiet">Run it yourself</a></div>
         </div>
       </section>
     </main>

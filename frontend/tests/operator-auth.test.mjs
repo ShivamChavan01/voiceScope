@@ -116,3 +116,27 @@ test('public synthetic demo is opt-in, Preview-only, and retains origin and HTTP
     }
   }
 });
+
+test('a published landing page opens only the page and its files', () => {
+  const previous = process.env.PUBLIC_LANDING_DEMO_URL;
+  const get = (path, method = 'GET') => operatorAccess(new Request(`https://private.example${path}`, { method }), credentials);
+  try {
+    for (const off of [undefined, '', 'http://demo.example', 'not a url']) {
+      if (off === undefined) delete process.env.PUBLIC_LANDING_DEMO_URL;
+      else process.env.PUBLIC_LANDING_DEMO_URL = off;
+      assert.equal(get('/').status, 401);
+    }
+    process.env.PUBLIC_LANDING_DEMO_URL = 'https://demo.example';
+    for (const path of ['/', '/icon.svg', '/landing/call.mp3', '/_next/static/a.js', '/_next/image?url=%2Flanding%2Ftour-call.webp&w=640&q=75']) {
+      assert.equal(get(path), null, path);
+    }
+    for (const path of ['/overview', '/runs', '/settings', '/api/v1/runs', '/landing/../api/v1/runs', '/_next/static/%2e%2e/%2e%2e/api/v1/runs',
+      '/_next/image?url=%2Fapi%2Fv1%2Fruns', '/_next/image?url=%2Flanding%2F..%2Fapi%2Fv1%2Fruns', '/_next/image?url=%2Flanding%2Fa&url=%2Fapi%2Fv1%2Fruns']) {
+      assert.equal(get(path).status, 401, path);
+    }
+    assert.equal(get('/', 'POST').status, 401);
+  } finally {
+    if (previous === undefined) delete process.env.PUBLIC_LANDING_DEMO_URL;
+    else process.env.PUBLIC_LANDING_DEMO_URL = previous;
+  }
+});
