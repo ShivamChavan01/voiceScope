@@ -84,12 +84,16 @@ export default function OverviewPage() {
 
     <section className="panel dash-calls" aria-labelledby="attention-title">
       <header><h2 id="attention-title">Needs your attention</h2><Link href="/runs">All calls</Link></header>
-      {flagged.length ? <ul>{flagged.slice(0, 8).map(run => <li key={run.run_id}><Link href={`/runs?call=${encodeURIComponent(run.run_id)}`}>
+      {flagged.length ? <ul>{flagged.slice(0, 8).map(run => {
+        // An older server sends no headline at all; that says nothing about the call.
+        const headline = run.reliability_summary?.headline;
+        return <li key={run.run_id}><Link href={`/runs?call=${encodeURIComponent(run.run_id)}`}>
         <i data-kind={reviewVerdict(run).kind} aria-hidden="true" />
         <strong>{callTitle(run)}</strong>
-        <span>{run.reliability_summary?.headline?.quote ? `“${run.reliability_summary.headline.quote}”` : 'Nothing in the call to quote'}</span>
+        <span>{headline?.quote ? `“${headline.quote}”` : headline && 'Nothing in the call to quote'}</span>
         <small>{relativeTime(run.created_at)}</small>
-      </Link></li>)}</ul> : <p className="panel-empty">Your rules didn’t match anything in these calls. That doesn’t prove they were clean.</p>}
+      </Link></li>;
+      })}</ul> : <p className="panel-empty">Your rules didn’t match anything in these calls. That doesn’t prove they were clean.</p>}
     </section>
 
     <section className="panel dash-rules" aria-labelledby="rules-title">
