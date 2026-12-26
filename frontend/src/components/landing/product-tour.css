@@ -7,7 +7,7 @@
 .pt-caption p { max-width: 44em; color: var(--text); }
 .pt-caption a { flex: none; }
 .pt-frame { overflow: hidden; aspect-ratio: 1160 / 740; border-radius: 14px; background: var(--panel); box-shadow: 0 0 0 1px var(--edge); }
-.pt-frame img { filter: grayscale(1); display: block; width: 100%; height: auto; }
+.pt-frame img { display: block; width: 100%; height: auto; }
 
 @media (max-width: 900px) {
   .pt-caption { flex-direction: column; align-items: flex-start; justify-content: flex-start; }
